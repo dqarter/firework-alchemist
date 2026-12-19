@@ -1,0 +1,296 @@
+import { CONFIG } from '../config';
+import type { InputState, WorldState } from '../types';
+import {
+  applyElementOnHit,
+  damageEnemy,
+  triggerExplosion,
+  triggerOverheatAccident,
+} from './combat';
+import { computeFireworkStats } from './firework';
+import { addParticle } from './particles';
+import { clamp, distSq } from './player';
+
+export function fireWeapon(world: WorldState, input: InputState): void {
+  const p = world.player;
+  if (p.overheatLockTimer > 0) return;
+
+  const stats = computeFireworkStats(world.loadout, world.partLevels);
+  const heatGain = stats.heatPerShot * (p.wetTimer > 0 ? 2 : 1);
+  p.heat += heatGain;
+  p.coolDelayTimer = CONFIG.HEAT_COOL_DELAY;
+  p.fireCooldown = 1 / stats.fireRate;
+
+  if (p.heat >= p.heatMax) {
+    triggerOverheatAccident(world, stats);
+    return;
+  }
+
+  const muzzleDist = p.radius + 10;
+  const sx = p.x + Math.cos(p.angle) * muzzleDist;
+  const sy = p.y + Math.sin(p.angle) * muzzleDist;
+
+  if (stats.body.id === 'roket') {
+    world.projectiles.push({
+      kind: 'roket',
+      x: sx,
+      y: sy,
+      vx: Math.cos(p.angle) * stats.projSpeed,
+      vy: Math.sin(p.angle) * stats.projSpeed,
+      radius: 5,
+      rangeLeft: stats.range,
+      stats,
+      trailTimer: 0,
+    });
+  } else if (stats.body.id === 'mortar') {
+    const dx = input.mouseX - p.x;
+    const dy = input.mouseY - p.y;
+    const dist = Math.hypot(dx, dy);
+    const clampedDist = Math.min(dist, stats.range);
+    const ang = dist > 0.001 ? Math.atan2(dy, dx) : p.angle;
+    const tx = clamp(p.x + Math.cos(ang) * clampedDist, 16, CONFIG.WIDTH - 16);
+    const ty = clamp(p.y + Math.sin(ang) * clampedDist, 16, CONFIG.HEIGHT - 16);
+
+    world.projectiles.push({
+      kind: 'mortar',
+      startX: sx,
+      startY: sy,
+      targetX: tx,
+      targetY: ty,
+      x: sx,
+      y: sy,
+      z: 0,
+      elapsed: 0,
+      flightTime: CONFIG.MORTAR_FLIGHT_TIME,
+      radius: 6,
+      stats,
+      trailTimer: 0,
+    });
+  } else if (stats.body.id === 'topac') {
+    const rollSpeed = stats.projSpeed * 0.9;
+    const decel = (rollSpeed * rollSpeed) / (2 * Math.max(40, stats.range));
+    world.projectiles.push({
+      kind: 'topac',
+      state: 'rolling',
+      x: sx,
+      y: sy,
+      dirX: Math.cos(p.angle),
+      dirY: Math.sin(p.angle),
+      speed: rollSpeed,
+      decel,
+      radius: 9,
+      spinTimer: CONFIG.TOPAC_SPIN_DURATION,
+      tickTimer: 0.05,
+      spinAngle: 0,
+      stats,
+      trailTimer: 0,
+    });
+  }
+}
+
+export function updateProjectiles(world: WorldState, dt: number): void {
+  for (let i = world.projectiles.length - 1; i >= 0; i--) {
+    const b = world.projectiles[i];
+    const st = b.stats;
+    const hex = st.color.hex;
+
+    if (b.kind === 'roket') {
+      const stepX = b.vx * dt;
+      const stepY = b.vy * dt;
+      b.x += stepX;
+      b.y += stepY;
+      b.rangeLeft -= Math.hypot(stepX, stepY);
+
+      b.trailTimer -= dt;
+      if (b.trailTimer <= 0) {
+        b.trailTimer = 0.018;
+        addParticle(world, {
+          x: b.x + (Math.random() - 0.5) * 4,
+          y: b.y + (Math.random() - 0.5) * 4,
+          vx: -b.vx * 0.08 + (Math.random() - 0.5) * 35,
+          vy: -b.vy * 0.08 + (Math.random() - 0.5) * 35,
+          life: 0.2,
+          maxLife: 0.2,
+          r: 2 + Math.random() * 1.5,
+          color: hex,
+          gravity: 20,
+        });
+      }
+
+      let exploded = false;
+      for (let j = 0; j < world.enemies.length; j++) {
+        const e = world.enemies[j];
+        const rr = b.radius + e.radius;
+        if (distSq(b.x, b.y, e.x, e.y) <= rr * rr) {
+          exploded = true;
+          break;
+        }
+      }
+
+      if (
+        !exploded &&
+        (b.rangeLeft <= 0 ||
+          b.x <= b.radius ||
+          b.x >= CONFIG.WIDTH - b.radius ||
+          b.y <= b.radius ||
+          b.y >= CONFIG.HEIGHT - b.radius)
+      ) {
+        b.x = clamp(b.x, b.radius, CONFIG.WIDTH - b.radius);
+        b.y = clamp(b.y, b.radius, CONFIG.HEIGHT - b.radius);
+        exploded = true;
+      }
+
+      if (exploded) {
+        triggerExplosion(world, {
+          x: b.x,
+          y: b.y,
+          radius: st.radius,
+          damage: st.damage,
+          colorPart: st.color,
+          colorBonus: st.colorBonus,
+          allowSelfDamage: true,
+          allowDoubleFuse: true,
+          stats: st,
+        });
+        world.projectiles.splice(i, 1);
+      }
+    } else if (b.kind === 'mortar') {
+      b.elapsed += dt;
+      const t = clamp(b.elapsed / b.flightTime, 0, 1);
+      b.x = b.startX + (b.targetX - b.startX) * t;
+      b.y = b.startY + (b.targetY - b.startY) * t;
+      b.z = Math.sin(t * Math.PI) * CONFIG.MORTAR_ARC_HEIGHT;
+
+      b.trailTimer -= dt;
+      if (b.trailTimer <= 0) {
+        b.trailTimer = 0.025;
+        addParticle(world, {
+          x: b.x,
+          y: b.y - b.z,
+          vx: (Math.random() - 0.5) * 28,
+          vy: (Math.random() - 0.5) * 28,
+          life: 0.24,
+          maxLife: 0.24,
+          r: 2.3,
+          color: hex,
+          gravity: 40,
+        });
+      }
+
+      if (t >= 1) {
+        triggerExplosion(world, {
+          x: b.targetX,
+          y: b.targetY,
+          radius: st.radius,
+          damage: st.damage,
+          colorPart: st.color,
+          colorBonus: st.colorBonus,
+          allowSelfDamage: true,
+          allowDoubleFuse: true,
+          stats: st,
+        });
+        world.projectiles.splice(i, 1);
+      }
+    } else if (b.kind === 'topac') {
+      b.spinAngle += dt * (b.state === 'spinning' ? 22 : 12);
+
+      if (b.state === 'rolling') {
+        const step = b.speed * dt;
+        b.x += b.dirX * step;
+        b.y += b.dirY * step;
+        b.speed = Math.max(0, b.speed - b.decel * dt);
+
+        b.trailTimer -= dt;
+        if (b.trailTimer <= 0) {
+          b.trailTimer = 0.028;
+          addParticle(world, {
+            x: b.x,
+            y: b.y,
+            vx: (Math.random() - 0.5) * 35,
+            vy: (Math.random() - 0.5) * 35,
+            life: 0.2,
+            maxLife: 0.2,
+            r: 2,
+            color: hex,
+            gravity: 10,
+          });
+        }
+
+        let hitStop = false;
+        if (
+          b.x <= b.radius ||
+          b.x >= CONFIG.WIDTH - b.radius ||
+          b.y <= b.radius ||
+          b.y >= CONFIG.HEIGHT - b.radius
+        ) {
+          b.x = clamp(b.x, b.radius, CONFIG.WIDTH - b.radius);
+          b.y = clamp(b.y, b.radius, CONFIG.HEIGHT - b.radius);
+          hitStop = true;
+        } else {
+          for (let j = 0; j < world.enemies.length; j++) {
+            const e = world.enemies[j];
+            const rr = b.radius + e.radius;
+            if (distSq(b.x, b.y, e.x, e.y) <= rr * rr) {
+              hitStop = true;
+              break;
+            }
+          }
+        }
+
+        if (hitStop || b.speed <= 18) {
+          b.state = 'spinning';
+          b.speed = 0;
+        }
+      } else {
+        b.spinTimer -= dt;
+        b.tickTimer -= dt;
+
+        b.trailTimer -= dt;
+        if (b.trailTimer <= 0) {
+          b.trailTimer = 0.035;
+          const ang = b.spinAngle;
+          addParticle(world, {
+            x: b.x + Math.cos(ang) * 10,
+            y: b.y + Math.sin(ang) * 10,
+            vx: Math.cos(ang + 1.2) * 110,
+            vy: Math.sin(ang + 1.2) * 110,
+            life: 0.2,
+            maxLife: 0.2,
+            r: 2.2,
+            color: hex,
+            gravity: 0,
+          });
+        }
+
+        if (b.tickTimer <= 0) {
+          b.tickTimer += CONFIG.TOPAC_TICK_INTERVAL;
+          const tickDmg = st.damage * st.topacTickMult;
+          const spinRadius = st.radius * 0.9;
+          for (let j = world.enemies.length - 1; j >= 0; j--) {
+            const e = world.enemies[j];
+            if (e.hp <= 0) continue;
+            const rr = spinRadius + e.radius;
+            if (distSq(b.x, b.y, e.x, e.y) <= rr * rr) {
+              damageEnemy(e, tickDmg, b.x, b.y, false);
+              applyElementOnHit(world, e, tickDmg, st.color, st.colorBonus, true);
+            }
+          }
+        }
+
+        if (b.spinTimer <= 0) {
+          triggerExplosion(world, {
+            x: b.x,
+            y: b.y,
+            radius: st.radius,
+            damage: st.damage,
+            colorPart: st.color,
+            colorBonus: st.colorBonus,
+            allowSelfDamage: true,
+            allowDoubleFuse: true,
+            stats: st,
+          });
+          world.projectiles.splice(i, 1);
+        }
+      }
+    }
+  }
+}
