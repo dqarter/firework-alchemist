@@ -409,16 +409,16 @@ export function drawEnemy(
   ctx.translate(e.x, e.y + hover);
 
   if (e.typeId === 'golgecik') {
-    // 3/4 Kömür Gölge Cini — hafif uzun gövde + boynuzlar
-    const segments = 12;
+    // Yaramaz Kömür Cini — koyu kömür gövde + yeşil-kırmızı yılbaşı elf şapkası!
+    const segments = 10;
     ctx.beginPath();
     for (let i = 0; i <= segments; i++) {
       const a = (i / segments) * Math.PI * 2;
-      const wobble = Math.sin(world.time * 12 + e.wobblePhase + i * 2.1) * 2;
+      const wobble = Math.sin(world.time * 12 + e.wobblePhase + i * 2) * 1.8;
       const rx = (e.radius + wobble) * 0.95;
-      const ry = (e.radius + wobble) * 1.15;
-      if (i === 0) ctx.moveTo(Math.cos(a) * rx, Math.sin(a) * ry - 4);
-      else ctx.lineTo(Math.cos(a) * rx, Math.sin(a) * ry - 4);
+      const ry = (e.radius + wobble) * 1.1;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rx, Math.sin(a) * ry - 3);
+      else ctx.lineTo(Math.cos(a) * rx, Math.sin(a) * ry - 3);
     }
     ctx.closePath();
     ctx.fillStyle = fill;
@@ -427,57 +427,72 @@ export function drawEnemy(
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = stroke;
-    ctx.beginPath();
-    ctx.moveTo(-9, -e.radius - 1);
-    ctx.lineTo(-14, -e.radius - 12);
-    ctx.lineTo(-3, -e.radius - 3);
-    ctx.moveTo(9, -e.radius - 1);
-    ctx.lineTo(14, -e.radius - 12);
-    ctx.lineTo(3, -e.radius - 3);
-    ctx.fill();
+    // Yırtık yeşil yılbaşı elf şapkası + ucunda küçük çan
+    if (!flash) {
+      ctx.fillStyle = '#1b6b46';
+      ctx.beginPath();
+      ctx.moveTo(-11, -e.radius + 2);
+      ctx.lineTo(11, -e.radius + 2);
+      ctx.lineTo(-4 + Math.sin(world.time * 8 + e.wobblePhase) * 3, -e.radius - 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e53948';
+      ctx.fillRect(-11, -e.radius, 22, 3.5);
+      ctx.fillStyle = '#ffd27d';
+      ctx.beginPath();
+      ctx.arc(-4 + Math.sin(world.time * 8 + e.wobblePhase) * 3, -e.radius - 13, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (e.typeId === 'su_damlasi') {
-    // 2.5D elips ıslatma aurası (zeminde)
+    // Buzlu Kardan Cin — 2.5D ıslatma aurası + havuç burunlu kar-buz cini!
     ctx.save();
     ctx.translate(0, -hover + 8);
-    ctx.strokeStyle = 'rgba(91, 164, 207, 0.16)';
+    ctx.strokeStyle = 'rgba(110, 215, 255, 0.2)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.ellipse(0, 0, 70, 50, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    ctx.beginPath();
-    ctx.moveTo(0, -e.radius - 12);
-    ctx.bezierCurveTo(e.radius * 1.2, -4, e.radius, e.radius + 2, 0, e.radius + 2);
-    ctx.bezierCurveTo(-e.radius, e.radius + 2, -e.radius * 1.2, -4, 0, -e.radius - 12);
-    ctx.closePath();
+    // Alt ve üst buzlu kar gövdesi
     ctx.fillStyle = fill;
     ctx.strokeStyle = stroke;
     ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 2, e.radius * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -11, e.radius * 0.62, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
+    // Mavi atkı ve küçük buzlu havuç burun
     if (!flash) {
-      ctx.fillStyle = 'rgba(150, 230, 255, 0.48)';
+      ctx.fillStyle = '#3bc8ff';
+      ctx.fillRect(-9, -6, 18, 3.5);
+      ctx.fillStyle = '#ff8a3d';
       ctx.beginPath();
-      ctx.arc(-4, -2, 4.2, 0, Math.PI * 2);
+      ctx.moveTo(0, -11);
+      ctx.lineTo(9, -9.5);
+      ctx.lineTo(0, -8);
+      ctx.closePath();
       ctx.fill();
     }
   } else if (e.typeId === 'ruzgar_ruhu') {
-    // 3/4 Kuzey Fırtına Konisi
+    // Kuzey Tipisi — dönen kar fırtınası konisi + buz kristali tacı
     ctx.fillStyle = fill;
     ctx.strokeStyle = stroke;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(-e.radius, -10);
-    ctx.quadraticCurveTo(0, -22, e.radius, -10);
-    ctx.lineTo(0, e.radius + 6);
+    ctx.quadraticCurveTo(0, -24, e.radius, -10);
+    ctx.lineTo(0, e.radius + 7);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = flash ? '#ffffff' : 'rgba(225, 238, 255, 0.88)';
+    ctx.strokeStyle = flash ? '#ffffff' : 'rgba(225, 240, 255, 0.9)';
     ctx.lineWidth = 2;
     for (let k = 0; k < 3; k++) {
       const yy = -8 + k * 7;
@@ -486,7 +501,11 @@ export function drawEnemy(
       ctx.ellipse(0, yy, rw, rw * 0.35, 0, world.time * 6 + k, world.time * 6 + k + Math.PI * 1.3);
       ctx.stroke();
     }
+    if (!flash) {
+      drawElementSymbol(ctx, 'snow', 0, -24, 6, '#9ce8ff');
+    }
   } else if (e.typeId === 'kara_bulut') {
+    // Kış Fırtınası Mini Boss — tepesinde kırık yılbaşı yıldızı & şimşekli kar bulutu!
     ctx.fillStyle = fill;
     ctx.strokeStyle = stroke;
     ctx.lineWidth = 2.5;
@@ -506,9 +525,22 @@ export function drawEnemy(
     ctx.fill();
     ctx.stroke();
 
-    if (!flash && Math.sin(world.time * 9) > 0.85) {
+    // Tepesinde eğik altın yılbaşı tacı/yıldızı
+    if (!flash) {
+      ctx.fillStyle = '#ffd27d';
+      ctx.beginPath();
+      ctx.moveTo(-12, -32);
+      ctx.lineTo(-6, -44);
+      ctx.lineTo(0, -34);
+      ctx.lineTo(6, -46);
+      ctx.lineTo(12, -32);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (!flash && Math.sin(world.time * 9) > 0.82) {
       ctx.strokeStyle = '#98e0ff';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(-4, 6);
       ctx.lineTo(4, 18);

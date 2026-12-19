@@ -144,19 +144,6 @@ export function renderBackdrop(ctx: CanvasRenderingContext2D, world: WorldState)
   ctx.fillStyle = bg;
   ctx.fillRect(-20, -20, CONFIG.WIDTH + 40, CONFIG.HEIGHT + 40);
 
-  // İzometrik 2:1 elmas zemin döşemesi
-  ctx.strokeStyle = 'rgba(130, 150, 255, 0.05)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  const step = 96;
-  for (let x = -CONFIG.HEIGHT * 2; x < CONFIG.WIDTH + CONFIG.HEIGHT * 2; x += step) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x + CONFIG.HEIGHT * 2, CONFIG.HEIGHT);
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x - CONFIG.HEIGHT * 2, CONFIG.HEIGHT);
-  }
-  ctx.stroke();
-
   for (let i = 0; i < world.stars.length; i++) {
     const st = world.stars[i];
     const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(world.time * st.speed + st.phase));

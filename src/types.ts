@@ -333,11 +333,14 @@ export interface HealPickup {
   phase: number;
 }
 
-export type DoorBonusKind = 'heal' | 'cooler' | 'boss';
+export type DoorBonusKind = 'gift' | 'workbench' | 'heal' | 'boss';
+
+export type PassiveId = 'kizak' | 'kivilcim' | 'eldiven';
 
 export interface RoomDoor {
   x: number;
   y: number;
+  side: 'top' | 'left' | 'right';
   radius: number;
   title: string;
   bonusLabel: string;
@@ -356,11 +359,12 @@ export interface GiftBox {
   pulse: number;
 }
 
-export type RewardCardKind = 'new_part' | 'upgrade_part' | 'heal' | 'cooler';
+export type RewardCardKind = 'new_part' | 'upgrade_part' | 'heal' | 'cooler' | 'passive';
 
 export interface RewardCard {
   kind: RewardCardKind;
   partId?: AnyPartId;
+  passiveId?: PassiveId;
   slot?: SlotType;
   title: string;
   subtitle: string;
@@ -493,6 +497,7 @@ export interface WorldState {
   loadout: FireworkLoadout;
   ownedParts: AnyPartId[];
   partLevels: PartLevels;
+  passives: Partial<Record<PassiveId, number>>;
   spawner: SpawnerState;
   giftBox: GiftBox | null;
   roomDoors: RoomDoor[];

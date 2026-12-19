@@ -142,45 +142,92 @@ export function drawRoomDoors(
 ): void {
   for (let i = 0; i < doors.length; i++) {
     const d = doors[i];
-    const pulse = 0.7 + 0.3 * Math.sin(time * 5 + i);
+    const pulse = 0.72 + 0.28 * Math.sin(time * 5 + i);
 
     ctx.save();
     ctx.translate(d.x, d.y);
 
-    const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, 88);
+    // Parlak portal halesi
+    const glow = ctx.createRadialGradient(0, -6, 10, 0, -6, 98);
     glow.addColorStop(0, d.accent);
     glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = 0.36 * pulse;
+    ctx.globalAlpha = 0.4 * pulse;
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(0, 0, 88, 0, Math.PI * 2);
+    ctx.arc(0, -6, 98, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    // 3D taş kemerli Hades kapısı
-    ctx.fillStyle = 'rgba(10, 12, 28, 0.94)';
-    ctx.strokeStyle = d.accent;
-    ctx.lineWidth = 3.5;
+    // Karlı taş kapı sütunları & kemer (Yeni Yıl kapısı asseti)
+    ctx.fillStyle = '#1c2238';
+    ctx.strokeStyle = '#8fa4cc';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(0, -10, 38, Math.PI, 0);
-    ctx.lineTo(38, 26);
-    ctx.lineTo(-38, 26);
+    ctx.arc(0, -14, 46, Math.PI, 0);
+    ctx.lineTo(46, 30);
+    ctx.lineTo(-46, 30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Kemer üstünde kalın kar şapkası
+    ctx.strokeStyle = '#e6f3ff';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, -14, 47, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+
+    // İç parlayan portal açıklığı
+    ctx.fillStyle = '#070a18';
+    ctx.strokeStyle = d.accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, -12, 32, Math.PI, 0);
+    ctx.lineTo(32, 28);
+    ctx.lineTo(-32, 28);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = d.accent;
-    ctx.globalAlpha = 0.3 * pulse;
+    ctx.globalAlpha = 0.34 * pulse;
     ctx.beginPath();
-    ctx.arc(0, -10, 26, Math.PI, 0);
-    ctx.lineTo(26, 24);
-    ctx.lineTo(-26, 24);
+    ctx.arc(0, -12, 27, Math.PI, 0);
+    ctx.lineTo(27, 26);
+    ctx.lineTo(-27, 26);
     ctx.closePath();
     ctx.fill();
     ctx.globalAlpha = 1;
 
+    // Kemer tepesinde kırmızı fiyonklu yeşil Yılbaşı Çelengi
+    ctx.strokeStyle = '#18543d';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.arc(0, -56, 11, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ff4d6d';
+    ctx.beginPath();
+    ctx.arc(0, -67, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // İki yanda yanan yılbaşı meşaleleri
+    for (const sx of [-42, 42]) {
+      ctx.fillStyle = '#ffd27d';
+      ctx.beginPath();
+      ctx.arc(sx, -2, 4.5 + Math.sin(time * 12 + sx) * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Kapı ortasında ödül türü ikonu
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px monospace';
+    const icon =
+      d.bonus === 'gift' ? '🎁' : d.bonus === 'workbench' ? '⚒' : d.bonus === 'heal' ? '♥' : '★';
+    ctx.fillText(icon, 0, 2);
+
+    // Kapı etiketi
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 13px monospace';
     ctx.fillText(d.title, 0, 48);

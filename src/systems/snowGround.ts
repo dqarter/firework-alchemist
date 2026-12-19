@@ -48,33 +48,23 @@ export function rebuildSnowGround(roomIndex: number): void {
     baseCtx.fillStyle = bg;
     baseCtx.fillRect(0, 0, W, H);
 
-    // İzometrik parke taşları (her taş hafif farklı ton ve ince derz çizgisiyle)
-    const tileW = 92;
-    const tileH = 46;
-    for (let row = -2; row < H / (tileH / 2) + 4; row++) {
-      for (let col = -2; col < W / tileW + 4; col++) {
-        const cx = col * tileW + (row % 2 === 0 ? 0 : tileW / 2);
-        const cy = row * (tileH / 2);
-        const shade = rand();
-        const alpha = roomIndex === 2 ? 0.08 + shade * 0.1 : 0.05 + shade * 0.09;
-        baseCtx.fillStyle =
-          roomIndex === 2
-            ? `rgba(110, 210, 255, ${alpha.toFixed(3)})`
-            : roomIndex === 5
-              ? `rgba(255, 215, 140, ${(alpha * 0.85).toFixed(3)})`
-              : `rgba(165, 185, 235, ${alpha.toFixed(3)})`;
-        baseCtx.beginPath();
-        baseCtx.moveTo(cx, cy - tileH / 2 + 2);
-        baseCtx.lineTo(cx + tileW / 2 - 2, cy);
-        baseCtx.lineTo(cx, cy + tileH / 2 - 2);
-        baseCtx.lineTo(cx - tileW / 2 + 2, cy);
-        baseCtx.closePath();
-        baseCtx.fill();
-
-        baseCtx.strokeStyle = 'rgba(4, 6, 16, 0.35)';
-        baseCtx.lineWidth = 1;
-        baseCtx.stroke();
-      }
+    // Doğal kış zemini: yapay ızgara yok, yumuşak taş/buz/kar dokusu lekeleri
+    for (let i = 0; i < 160; i++) {
+      const px = rand() * W;
+      const py = 50 + rand() * (H - 80);
+      const rx = 26 + rand() * 75;
+      const ry = 14 + rand() * 38;
+      const shade = rand();
+      const alpha = roomIndex === 2 ? 0.06 + shade * 0.08 : 0.04 + shade * 0.07;
+      baseCtx.fillStyle =
+        roomIndex === 2
+          ? `rgba(110, 215, 255, ${alpha.toFixed(3)})`
+          : roomIndex === 5
+            ? `rgba(255, 215, 140, ${(alpha * 0.85).toFixed(3)})`
+            : `rgba(145, 170, 220, ${alpha.toFixed(3)})`;
+      baseCtx.beginPath();
+      baseCtx.ellipse(px, py, rx, ry, (rand() - 0.5) * 0.6, 0, Math.PI * 2);
+      baseCtx.fill();
     }
 
     // Oda merkezindeki özel taş desen (Meydan rozeti / Buz pisti / Saat kadranı)

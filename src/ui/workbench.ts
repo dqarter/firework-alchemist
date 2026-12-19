@@ -112,8 +112,8 @@ export function drawWorkbench(
   world: WorldState,
   input: InputState,
 ): void {
-  const editedLoadout = world.loadouts[world.dualActiveInRun ? world.workbenchSlot : 0];
-  const stats = computeFireworkStats(editedLoadout, world.partLevels);
+  const editedLoadout = world.loadouts[0];
+  const stats = computeFireworkStats(editedLoadout, world.partLevels, world.passives);
   const activeRecipe = findActiveRecipe(editedLoadout);
 
   ctx.save();

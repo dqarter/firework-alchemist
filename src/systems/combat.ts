@@ -166,7 +166,8 @@ export function triggerExplosion(world: WorldState, opts: ExplosionOptions): voi
     const p = world.player;
     const selfHitDist = radius + p.radius;
     if (distSq(x, y, p.x, p.y) <= selfHitDist * selfHitDist) {
-      damagePlayer(world, CONFIG.SELF_BLAST_DAMAGE, false);
+      const gloveMult = Math.max(0.2, 1 - (world.passives.eldiven ?? 0) * 0.4);
+      damagePlayer(world, Math.max(1, Math.round(CONFIG.SELF_BLAST_DAMAGE * gloveMult)), false);
     }
   }
 

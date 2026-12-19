@@ -1,7 +1,7 @@
 import { CONFIG } from '../config';
 import { formatLevelRoman } from '../data/parts';
 import { RECIPES } from '../data/recipes';
-import { drawDecoratedPine } from '../renderEntities';
+import { drawDetailedSnowman, drawGrandPine } from '../renderProps';
 import { computeFireworkStats } from '../systems/firework';
 import { formatClock } from '../systems/spawner';
 import type { InputState, WorldState } from '../types';
@@ -53,25 +53,23 @@ function drawButton(
 }
 
 function getMainMenuButtons(world: WorldState): MenuButton[] {
-  const bw = 270;
-  const bh = 50;
-  const cx = CONFIG.WIDTH / 2 - bw / 2;
+  const cx = CONFIG.WIDTH / 2;
   return [
-    { id: 'play', label: 'OYNA', rect: { x: cx, y: 376, w: bw, h: bh }, primary: true },
+    { id: 'play', label: '★  YENİ YIL GECESİNE BAŞLA  ★', rect: { x: cx - 190, y: 392, w: 380, h: 58 }, primary: true },
     {
       id: 'recipes',
-      label: `TARİF DEFTERİ (${world.discoveredRecipes.length}/${RECIPES.length})`,
-      rect: { x: cx, y: 440, w: bw, h: 42 },
+      label: `TARİFLER (${world.discoveredRecipes.length}/${RECIPES.length})`,
+      rect: { x: cx - 190, y: 468, w: 182, h: 44 },
     },
     {
       id: 'sound',
       label: `SES: ${world.soundEnabled ? 'AÇIK' : 'KAPALI'}`,
-      rect: { x: cx, y: 494, w: bw, h: 42 },
+      rect: { x: cx + 8, y: 468, w: 182, h: 44 },
     },
     {
       id: 'reset_tips',
       label: 'İPUÇLARINI SIFIRLA',
-      rect: { x: cx, y: 548, w: bw, h: 38 },
+      rect: { x: cx - 120, y: 526, w: 240, h: 36 },
     },
   ];
 }
@@ -161,73 +159,76 @@ export function drawMainMenu(
   input: InputState,
 ): void {
   ctx.save();
-  ctx.fillStyle = 'rgba(5, 7, 18, 0.52)';
+  ctx.fillStyle = 'rgba(4, 6, 18, 0.45)';
   ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 
-  // Ana menüde iki yanda büyük ışıl ışıl Yılbaşı Çam Ağaçları
-  drawDecoratedPine(ctx, 185, CONFIG.HEIGHT - 36, 2.0, world.time, 3);
-  drawDecoratedPine(ctx, CONFIG.WIDTH - 185, CONFIG.HEIGHT - 36, 2.0, world.time, 7);
+  // Sol ve sağda büyük ışıl ışıl Yılbaşı Çam Ağaçları + Kardan Adamlar
+  drawGrandPine(ctx, 165, CONFIG.HEIGHT - 32, 1.9, world.time, 3);
+  drawGrandPine(ctx, CONFIG.WIDTH - 165, CONFIG.HEIGHT - 32, 1.9, world.time, 7);
+  drawDetailedSnowman(ctx, 290, CONFIG.HEIGHT - 44, world.time);
+  drawDetailedSnowman(ctx, CONFIG.WIDTH - 290, CONFIG.HEIGHT - 44, world.time + 1.4);
+
+  // Merkez cam afiş kartı
+  ctx.fillStyle = 'rgba(10, 14, 34, 0.76)';
+  ctx.strokeStyle = 'rgba(255, 210, 125, 0.42)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(CONFIG.WIDTH / 2 - 330, 84, 660, 514, 20);
+  ctx.fill();
+  ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   // Altın yılbaşı rozet bandı
-  ctx.fillStyle = 'rgba(255, 210, 125, 0.14)';
-  ctx.strokeStyle = 'rgba(255, 210, 125, 0.65)';
+  ctx.fillStyle = 'rgba(229, 57, 72, 0.25)';
+  ctx.strokeStyle = 'rgba(255, 210, 125, 0.75)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(CONFIG.WIDTH / 2 - 148, 114, 296, 32, 16);
+  ctx.roundRect(CONFIG.WIDTH / 2 - 168, 108, 336, 32, 16);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#ffe082';
   ctx.font = 'bold 14px monospace';
-  ctx.fillText('★ YENİ YIL GECESİ · 23:00 ★', CONFIG.WIDTH / 2, 130);
+  ctx.fillText('★ YENİ YIL GECESİ · 23:00 → 00:00 ★', CONFIG.WIDTH / 2, 124);
 
   // Parlayan başlık
   ctx.save();
   ctx.shadowColor = '#ffae52';
-  ctx.shadowBlur = 26;
+  ctx.shadowBlur = 28;
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 68px monospace';
-  ctx.fillText('HAVAİ FİŞEKÇİ', CONFIG.WIDTH / 2, 198);
+  ctx.font = 'bold 64px monospace';
+  ctx.fillText('HAVAİ FİŞEKÇİ', CONFIG.WIDTH / 2, 194);
   ctx.restore();
 
-  // Hikâye paragrafı (Bölüm 1)
-  ctx.fillStyle = 'rgba(218, 228, 255, 0.84)';
-  ctx.font = '15px monospace';
+  // Hikâye paragrafı
+  ctx.fillStyle = 'rgba(224, 234, 255, 0.88)';
+  ctx.font = '14px monospace';
   const story = [
-    'Yeni yıl gecesi gökyüzünü "Ebedi Gece" adlı bir karanlık kaplamış.',
-    'Gece yarısı geldiğinde gökyüzü aydınlanmazsa yeni yıl hiç başlamayacak.',
-    'Kendi fişeklerini tasarla, karanlığın yaratıklarını püskürt ve 00:00\'da gökyüzünü aydınlat.',
+    'Yeni yıl gecesi gökyüzünü "Ebedi Gece" adlı karanlık kaplamış.',
+    'Kendi havai fişeğini 4 yuvalı tezgâhta tasarla, kış yaratıklarını püskürt',
+    've saat 00:00\'da gökyüzünü aydınlat!',
   ];
-  story.forEach((line, i) => ctx.fillText(line, CONFIG.WIDTH / 2, 276 + i * 26));
+  story.forEach((line, i) => ctx.fillText(line, CONFIG.WIDTH / 2, 266 + i * 25));
 
   for (const btn of getMainMenuButtons(world)) {
     drawButton(ctx, btn, pointInRect(input.mouseX, input.mouseY, btn.rect));
   }
 
-  // İkinci Fişek kilit durumu & kalıcı istatistikler (Bölüm 9.1 & 17)
-  ctx.fillStyle = world.dualUnlocked ? '#4ce08a' : 'rgba(255, 210, 125, 0.86)';
-  ctx.font = 'bold 14px monospace';
-  const lockText = world.dualUnlocked
-    ? '🔓 İkinci Fişek Açık! (Oyun içinde Q / Tekerlek ile geçiş yap)'
-    : `🔒 İkinci Fişek: ${Math.min(3, world.stats.runs)}/3 koşu ya da boss'a ulaş`;
-  ctx.fillText(lockText, CONFIG.WIDTH / 2, 620);
-
   const bestLabel = world.stats.bestRoom >= 6 ? 'BOSS' : `Oda ${world.stats.bestRoom}`;
-  ctx.fillStyle = 'rgba(195, 210, 245, 0.65)';
+  ctx.fillStyle = 'rgba(205, 220, 255, 0.72)';
   ctx.font = '13px monospace';
   ctx.fillText(
     `Koşular: ${world.stats.runs}  ·  Zaferler: ${world.stats.wins}  ·  En İyi: ${world.stats.bestRoom > 0 ? bestLabel : '-'}`,
     CONFIG.WIDTH / 2,
-    652,
+    628,
   );
 
   if (world.noticeTimer > 0) {
     ctx.fillStyle = '#ffe082';
     ctx.font = 'bold 15px monospace';
-    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 686);
+    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 662);
   }
 
   // Tarif Defteri overlay (Bölüm 5.8)

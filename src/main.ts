@@ -9,6 +9,7 @@ import {
   debugToggleDualUnlock,
   equipPart,
   launchCurrentRoom,
+  openRoomExitDoors,
   recordRunFinished,
   spawnGuaranteedGiftBox,
   startRunWithKit,
@@ -239,7 +240,12 @@ function update(dt: number): void {
       updateBoss(world, dt);
     } else {
       updateRoomSpawner(world, dt, () => {
-        spawnGuaranteedGiftBox(world);
+        // Mini Boss (Oda 5) bitince ortada büyük Hediye Kutusu düşer; diğer odalarda doğrudan Hades kapıları açılır!
+        if (world.roomIndex === 5) {
+          spawnGuaranteedGiftBox(world);
+        } else {
+          openRoomExitDoors(world);
+        }
       });
       const wasOpened = world.giftBox?.opened ?? false;
       updateGiftBox(world, dt);

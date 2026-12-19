@@ -293,6 +293,17 @@ function drawCardIcon(
 
   if (card.partId) {
     drawPartIcon(ctx, card.partId, cx, cy, 26, card.accent);
+  } else if (card.kind === 'passive') {
+    ctx.fillStyle = card.accent;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5 - Math.PI / 2;
+      const r = i % 2 === 0 ? 18 : 8;
+      if (i === 0) ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      else ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
   } else if (card.kind === 'heal') {
     ctx.fillStyle = '#4ce08a';
     ctx.fillRect(cx - 5, cy - 16, 10, 32);

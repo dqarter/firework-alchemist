@@ -37,6 +37,7 @@ import type {
   ColorPartId,
   FusePartId,
   KitId,
+  PassiveId,
   PowderPartId,
   RewardCard,
   Snowflake,
@@ -122,6 +123,7 @@ export function createInitialWorld(): WorldState {
       [kit.loadout.fuse]: 1,
       [kit.loadout.color]: 1,
     },
+    passives: {},
     spawner: createSpawnerState(),
     giftBox: null,
     roomDoors: [],
@@ -185,8 +187,9 @@ export function startRunWithKit(world: WorldState, kitId: KitId): void {
   world.activeSlot = 0;
   world.workbenchSlot = 0;
   world.loadout = world.loadouts[0];
-  world.dualActiveInRun = world.dualUnlocked;
+  world.dualActiveInRun = false;
   world.dualJustUnlocked = false;
+  world.passives = {};
   world.runDiscoveredRecipes = [];
   world.usedColors = [kit.loadout.color];
   world.usedBodies = [kit.loadout.body];
@@ -451,7 +454,46 @@ export function generateRewardCards(world: WorldState): RewardCard[] {
     return true;
   };
 
-  // Can %50'nin altındaysa en az bir kart Onarım olsun (Bölüm 12)
+  const pushPassive = (): boolean => {
+    const defs: { id: PassiveId; title: string; desc: string; accent: string }[] = [
+      {
+        id: 'kizak',
+        title: 'Hızlı Kızak',
+        desc: 'Hareket hızı +%15, atılma bekleme süresi -%20.',
+        accent: '#ffd27d',
+      },
+      {
+        id: 'kivilcim',
+        title: 'Altın Kıvılcım',
+        desc: 'Patlama hasarı +%22 ve patlama yarıçapı +%12.',
+        accent: '#ffae52',
+      },
+      {
+        id: 'eldiven',
+        title: 'Yün Eldiven',
+        desc: 'Soğuma hızı +%35, kendi patlama hasarı -%40.',
+        accent: '#ff7b9c',
+      },
+    ];
+    const avail = defs.filter(
+      (d) => !usedKeys.has(`passive:${d.id}`) && (world.passives[d.id] ?? 0) < 3,
+    );
+    if (avail.length === 0) return false;
+    const pick = avail[Math.floor(Math.random() * avail.length)];
+    usedKeys.add(`passive:${pick.id}`);
+    const cur = world.passives[pick.id] ?? 0;
+    cards.push({
+      kind: 'passive',
+      passiveId: pick.id,
+      title: `${pick.title} ${formatLevelRoman(cur + 1)}`,
+      subtitle: 'YENİ YIL TILSIMI · PASİF',
+      desc: pick.desc,
+      accent: pick.accent,
+    });
+    return true;
+  };
+
+  // Can %50'nin altındaysa en az bir kart Onarım olsun
   if (world.player.hp < world.player.maxHp * 0.5) {
     pushHeal();
   }
@@ -461,13 +503,14 @@ export function generateRewardCards(world: WorldState): RewardCard[] {
     guard += 1;
     const r = Math.random();
     let ok = false;
-    if (r < 0.4) ok = pushNewPart();
-    else if (r < 0.8) ok = pushUpgrade();
-    else if (r < 0.9) ok = pushHeal();
+    if (r < 0.32) ok = pushNewPart();
+    else if (r < 0.62) ok = pushUpgrade();
+    else if (r < 0.86) ok = pushPassive();
+    else if (r < 0.93) ok = pushHeal();
     else ok = pushCooler();
 
     if (!ok) {
-      ok = pushUpgrade() || pushNewPart() || pushCooler() || pushHeal();
+      ok = pushPassive() || pushUpgrade() || pushNewPart() || pushCooler() || pushHeal();
       if (!ok) break;
     }
   }
@@ -475,11 +518,70 @@ export function generateRewardCards(world: WorldState): RewardCard[] {
   return cards;
 }
 
+export function openRoomExitDoors(world: WorldState): void {
+  const nextRoom = world.roomIndex + 1;
+  const nextTheme = getArenaTheme(nextRoom);
+  world.roomDoors.length = 0;
+
+  // 3 farklı duvar konumu havuzu (Üst, Sol, Sağ — her odada değişebilir!)
+  const wallSpots: { x: number; y: number; side: 'top' | 'left' | 'right' }[] = [
+    { x: CONFIG.WORLD_WIDTH / 2 - 240, y: 108, side: 'top' },
+    { x: CONFIG.WORLD_WIDTH / 2 + 240, y: 108, side: 'top' },
+    { x: 112, y: CONFIG.WORLD_HEIGHT / 2 - 40, side: 'left' },
+    { x: CONFIG.WORLD_WIDTH - 112, y: CONFIG.WORLD_HEIGHT / 2 - 40, side: 'right' },
+  ];
+
+  if (nextRoom > ROOMS.length) {
+    world.roomDoors.push({
+      x: CONFIG.WORLD_WIDTH / 2,
+      y: 108,
+      side: 'top',
+      radius: 48,
+      title: `BOSS · ${nextTheme.name}`,
+      bonusLabel: 'ATÖLYE → EBEDİ GECE',
+      bonus: 'boss',
+      accent: '#c23bff',
+    });
+    return;
+  }
+
+  // Rastgele 2 farklı duvar konumu seç
+  const shuffled = [...wallSpots].sort(() => Math.random() - 0.5);
+  const spotA = shuffled[0];
+  const spotB = shuffled.find((s) => s.side !== spotA.side || Math.abs(s.x - spotA.x) > 300) ?? shuffled[1];
+
+  const needHeal = world.player.hp < world.player.maxHp * 0.65;
+  world.roomDoors.push(
+    {
+      x: spotA.x,
+      y: spotA.y,
+      side: spotA.side,
+      radius: 46,
+      title: needHeal ? 'ŞÖMİNE KAPISI' : 'HEDİYE KAPISI',
+      bonusLabel: needHeal ? '+35 CAN & ÖDÜL' : 'YENİ PARÇA & ÖDÜL',
+      bonus: needHeal ? 'heal' : 'gift',
+      accent: needHeal ? '#4ce08a' : '#ffd27d',
+    },
+    {
+      x: spotB.x,
+      y: spotB.y,
+      side: spotB.side,
+      radius: 46,
+      title: 'ATÖLYE KAPISI',
+      bonusLabel: 'TEZGÂH & +15 MAX ISI',
+      bonus: 'workbench',
+      accent: '#5ce1ff',
+    },
+  );
+}
+
 export function applyRewardCard(world: WorldState, card: RewardCard): void {
   if (card.kind === 'new_part' && card.partId) {
     grantPartOrUpgrade(world, card.partId);
   } else if (card.kind === 'upgrade_part' && card.partId) {
     grantPartOrUpgrade(world, card.partId);
+  } else if (card.kind === 'passive' && card.passiveId) {
+    world.passives[card.passiveId] = (world.passives[card.passiveId] ?? 0) + 1;
   } else if (card.kind === 'heal') {
     world.player.hp = Math.min(world.player.maxHp, world.player.hp + 35);
   } else if (card.kind === 'cooler') {
@@ -488,45 +590,13 @@ export function applyRewardCard(world: WorldState, card: RewardCard): void {
 
   world.rewardChoices = [];
 
-  // Hades tarzı: Ödül alındıktan sonra arenanın üst duvarında çıkış kapıları açılır!
-  const nextRoom = world.roomIndex + 1;
-  const nextTheme = getArenaTheme(nextRoom);
-  world.roomDoors.length = 0;
-
-  if (nextRoom > ROOMS.length) {
-    world.roomDoors.push({
-      x: CONFIG.WORLD_WIDTH / 2,
-      y: 105,
-      radius: 44,
-      title: `BOSS · ${nextTheme.name}`,
-      bonusLabel: 'ATÖLYE → EBEDİ GECE',
-      bonus: 'boss',
-      accent: '#c23bff',
-    });
+  // Mini Boss (Oda 5) hediyesi açıldıysa Boss kapısını aç; normal kapıdan geldiyse Tezgâh'a geç!
+  if (world.roomIndex === ROOMS.length && world.roomDoors.length === 0) {
+    openRoomExitDoors(world);
+    world.mode = 'ROOM';
   } else {
-    world.roomDoors.push(
-      {
-        x: CONFIG.WORLD_WIDTH / 2 - 220,
-        y: 105,
-        radius: 44,
-        title: `ODA ${nextRoom} · ${nextTheme.name}`,
-        bonusLabel: '+20 CAN & ATÖLYE',
-        bonus: 'heal',
-        accent: '#4ce08a',
-      },
-      {
-        x: CONFIG.WORLD_WIDTH / 2 + 220,
-        y: 105,
-        radius: 44,
-        title: `ODA ${nextRoom} · ${nextTheme.name}`,
-        bonusLabel: '+10 MAX ISI & ATÖLYE',
-        bonus: 'cooler',
-        accent: '#5ce1ff',
-      },
-    );
+    world.mode = 'WORKBENCH';
   }
-
-  world.mode = 'ROOM';
 }
 
 export function updateRoomDoors(world: WorldState): void {
@@ -535,15 +605,32 @@ export function updateRoomDoors(world: WorldState): void {
     const d = world.roomDoors[i];
     const rr = d.radius + world.player.radius;
     if (distSq(world.player.x, world.player.y, d.x, d.y) <= rr * rr) {
-      if (d.bonus === 'heal') {
-        world.player.hp = Math.min(world.player.maxHp, world.player.hp + 20);
-      } else if (d.bonus === 'cooler') {
-        world.player.heatMax += 10;
-      }
       playPickup();
       world.roomDoors.length = 0;
       world.roomIndex += 1;
-      world.mode = 'WORKBENCH';
+
+      if (d.bonus === 'gift') {
+        const unowned = ALL_PART_IDS.filter((id) => !world.ownedParts.includes(id));
+        if (unowned.length > 0) {
+          const pick = unowned[Math.floor(Math.random() * unowned.length)];
+          grantPartOrUpgrade(world, pick);
+          const def = getPartDef(pick);
+          world.noticeText = `HEDİYE: ${def.name}!`;
+          world.noticeTimer = 2.0;
+        }
+        world.rewardChoices = generateRewardCards(world);
+        world.mode = 'REWARD';
+      } else if (d.bonus === 'heal') {
+        world.player.hp = Math.min(world.player.maxHp, world.player.hp + 35);
+        world.rewardChoices = generateRewardCards(world);
+        world.mode = 'REWARD';
+      } else if (d.bonus === 'workbench') {
+        world.player.heatMax += 15;
+        world.mode = 'WORKBENCH';
+      } else {
+        // Boss kapısı → son hazırlık Atölyesi
+        world.mode = 'WORKBENCH';
+      }
       return;
     }
   }

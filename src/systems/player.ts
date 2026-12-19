@@ -60,8 +60,10 @@ export function tryDash(world: WorldState, input: InputState): void {
     p.dashDirY = Math.sin(p.angle);
   }
 
+  const kizakLvl = world.passives.kizak ?? 0;
+  const dashCdMult = Math.max(0.45, 1 - kizakLvl * 0.2);
   p.dashTimer = CONFIG.DASH_DURATION;
-  p.dashCooldown = CONFIG.DASH_COOLDOWN;
+  p.dashCooldown = CONFIG.DASH_COOLDOWN * dashCdMult;
   p.iframeTimer = Math.max(p.iframeTimer, CONFIG.DASH_DURATION);
 
   spawnExplosionParticles(world, p.x, p.y, '#ffd27d', 8, 0.55);
@@ -115,8 +117,9 @@ export function updatePlayer(world: WorldState, input: InputState, dt: number): 
     });
   } else {
     const move = getMoveDir(input);
-    p.vx = move.x * CONFIG.PLAYER_SPEED;
-    p.vy = move.y * CONFIG.PLAYER_SPEED;
+    const speedMult = 1 + (world.passives.kizak ?? 0) * 0.15;
+    p.vx = move.x * CONFIG.PLAYER_SPEED * speedMult;
+    p.vy = move.y * CONFIG.PLAYER_SPEED * speedMult;
   }
 
   const prevX = p.x;

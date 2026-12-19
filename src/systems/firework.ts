@@ -11,6 +11,7 @@ export function levelBonus(lvl: number | undefined): number {
 export function computeFireworkStats(
   loadout: FireworkLoadout,
   levels: PartLevels,
+  passives?: Partial<Record<'kizak' | 'kivilcim' | 'eldiven', number>>,
 ): FireworkStats {
   const body = BODY_PARTS[loadout.body];
   const powder = POWDER_PARTS[loadout.powder];
@@ -39,14 +40,18 @@ export function computeFireworkStats(
   const fuseSpeedMult =
     fuse.id === 'kisa' ? 1 + (fuseBonus - 1) * 0.4 : fuse.speedMult;
 
-  const damage = CONFIG.BASE_DAMAGE * powderDmgMult * bodyDmgScale;
+  const kivilcimLvl = passives?.kivilcim ?? 0;
+  const dmgPassiveMult = 1 + kivilcimLvl * 0.22;
+  const radPassiveMult = 1 + kivilcimLvl * 0.12;
+
+  const damage = CONFIG.BASE_DAMAGE * powderDmgMult * bodyDmgScale * dmgPassiveMult;
   const fireRate =
     CONFIG.BASE_FIRE_RATE *
     body.fireRateMult *
     powderRateMult *
     (fuse.id === 'kisa' ? 1 + (fuseBonus - 1) * 0.25 : 1);
   const projSpeed = CONFIG.BASE_PROJ_SPEED * fuseSpeedMult;
-  const radius = CONFIG.BASE_RADIUS * bodyRadiusMult * fuseRadiusMult;
+  const radius = CONFIG.BASE_RADIUS * bodyRadiusMult * fuseRadiusMult * radPassiveMult;
   const range = CONFIG.BASE_RANGE * body.rangeMult * fuseRangeMult;
   const heatPerShot = powder.heat;
   const recipe = findActiveRecipe(loadout);
@@ -83,7 +88,8 @@ export function updateHeat(world: WorldState, dt: number): void {
     p.swapCooldown = Math.max(0, p.swapCooldown - dt);
   }
 
-  const slotCount = world.dualActiveInRun ? 2 : 1;
+  const coolMult = 1 + (world.passives.eldiven ?? 0) * 0.35;
+  const slotCount = 1;
   for (let i = 0; i < slotCount; i++) {
     if (p.overheatLocks[i] > 0) {
       p.overheatLocks[i] = Math.max(0, p.overheatLocks[i] - dt);
@@ -91,7 +97,7 @@ export function updateHeat(world: WorldState, dt: number): void {
     if (p.coolDelays[i] > 0) {
       p.coolDelays[i] = Math.max(0, p.coolDelays[i] - dt);
     } else if (p.heats[i] > 0) {
-      p.heats[i] = Math.max(0, p.heats[i] - CONFIG.HEAT_COOL_RATE * dt);
+      p.heats[i] = Math.max(0, p.heats[i] - CONFIG.HEAT_COOL_RATE * coolMult * dt);
     }
   }
 

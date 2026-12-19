@@ -51,7 +51,7 @@ export function drawElementSymbol(
 
 export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void {
   const p = world.player;
-  const stats = computeFireworkStats(world.loadout, world.partLevels);
+  const stats = computeFireworkStats(world.loadout, world.partLevels, world.passives);
 
   const x = 22;
   const y = 20;
@@ -341,7 +341,7 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
     ctx.textAlign = 'center';
     ctx.font = 'bold 15px monospace';
     ctx.fillStyle = '#ffd27d';
-    ctx.fillText('Üstteki kapılardan birine yürüyerek sonraki odaya geç!', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 26);
+    ctx.fillText('Parlayan Yeni Yıl kapılarından birine yürüyüp rotanı seç!', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 26);
   }
 
   // Sağ alt: Geniş arena Mini Radarı (oyuncu, düşmanlar, hediye kutusu, kapılar, boss)

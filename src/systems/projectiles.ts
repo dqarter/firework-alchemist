@@ -18,7 +18,7 @@ export function fireWeapon(world: WorldState, input: InputState): void {
   const s = world.activeSlot;
   if (p.overheatLocks[s] > 0 || p.swapCooldown > 0) return;
 
-  const stats = computeFireworkStats(world.loadout, world.partLevels);
+  const stats = computeFireworkStats(world.loadout, world.partLevels, world.passives);
   const heatGain = stats.heatPerShot * (p.wetTimer > 0 ? 2 : 1);
   p.heats[s] += heatGain;
   p.coolDelays[s] = CONFIG.HEAT_COOL_DELAY;
