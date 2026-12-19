@@ -382,6 +382,8 @@ export interface DamageNumber {
 export interface Particle {
   x: number;
   y: number;
+  prevX?: number;
+  prevY?: number;
   vx: number;
   vy: number;
   life: number;
@@ -389,6 +391,8 @@ export interface Particle {
   r: number;
   color: string;
   gravity: number;
+  streak?: boolean;
+  twinkle?: boolean;
 }
 
 export interface DashGhost {

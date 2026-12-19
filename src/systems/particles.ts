@@ -17,20 +17,25 @@ export function spawnExplosionParticles(
   speedScale = 1,
 ): void {
   for (let i = 0; i < count; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const spd = (60 + Math.random() * 200) * speedScale;
-    const isSpark = Math.random() < 0.25;
-    const life = isSpark ? 0.55 + Math.random() * 0.35 : 0.25 + Math.random() * 0.25;
+    const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+    const isOuterRing = i % 2 === 0;
+    const spd = (isOuterRing ? 140 + Math.random() * 140 : 50 + Math.random() * 110) * speedScale;
+    const isGlitter = Math.random() < 0.3;
+    const life = isGlitter ? 0.65 + Math.random() * 0.45 : 0.32 + Math.random() * 0.28;
     addParticle(world, {
       x,
       y,
+      prevX: x,
+      prevY: y,
       vx: Math.cos(ang) * spd,
       vy: Math.sin(ang) * spd,
       life,
       maxLife: life,
-      r: isSpark ? 2.4 : 2 + Math.random() * 2.5,
-      color: Math.random() < 0.2 ? '#fff4d6' : color,
-      gravity: isSpark ? 140 : 60,
+      r: isGlitter ? 2.6 : 1.8 + Math.random() * 2.2,
+      color: isGlitter ? '#ffe8a3' : Math.random() < 0.18 ? '#ffffff' : color,
+      gravity: isGlitter ? 115 : 85,
+      streak: isOuterRing,
+      twinkle: isGlitter,
     });
   }
 }
@@ -64,8 +69,10 @@ export function updateParticles(world: WorldState, dt: number): void {
       world.particles.splice(i, 1);
       continue;
     }
+    pt.prevX = pt.x;
+    pt.prevY = pt.y;
     pt.vy += pt.gravity * dt;
-    pt.vx *= Math.pow(0.25, dt);
+    pt.vx *= Math.pow(0.22, dt);
     pt.x += pt.vx * dt;
     pt.y += pt.vy * dt;
   }

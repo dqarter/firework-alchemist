@@ -1,5 +1,6 @@
 import { CONFIG } from './config';
 import { getArenaTheme } from './data/arenas';
+import { drawDecoratedPine } from './renderEntities';
 import type { RoomDoor, WorldState } from './types';
 
 export function drawArenaThemeDetails(
@@ -13,7 +14,7 @@ export function drawArenaThemeDetails(
   ctx.save();
 
   if (room === 1) {
-    // Oda 1: Karlı Meydan — ortada ışıklı meydan madalyonu & 4 köşede fener direkleri
+    // Oda 1: Karlı Meydan — ortada ışıklı meydan madalyonu, 4 köşede süslü çam ağaçları & fenerler
     ctx.strokeStyle = 'rgba(255, 215, 130, 0.14)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -22,6 +23,11 @@ export function drawArenaThemeDetails(
     ctx.beginPath();
     ctx.arc(cx, cy, 90, 0, Math.PI * 2);
     ctx.stroke();
+
+    drawDecoratedPine(ctx, 76, 135, 0.9, world.time, 1);
+    drawDecoratedPine(ctx, CONFIG.WIDTH - 76, 135, 0.9, world.time, 2);
+    drawDecoratedPine(ctx, 76, CONFIG.HEIGHT - 22, 0.95, world.time, 3);
+    drawDecoratedPine(ctx, CONFIG.WIDTH - 76, CONFIG.HEIGHT - 22, 0.95, world.time, 4);
 
     const lanterns: [number, number][] = [
       [110, 110],

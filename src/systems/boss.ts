@@ -1,3 +1,4 @@
+import { playMidnightBell } from '../audio';
 import { CONFIG } from '../config';
 import { COLOR_IDS } from '../data/parts';
 import type { BossStar, BossState, ColorPartDef, ColorPartId, WorldState } from '../types';
@@ -104,6 +105,7 @@ export function damageBoss(
     world.enemies.length = 0;
     world.spawns.length = 0;
     addShake(world.camera, 16, 0.6);
+    playMidnightBell();
     spawnExplosionParticles(world, boss.x, boss.y, '#ffd27d', 60, 1.8);
     spawnExplosionParticles(world, boss.x, boss.y, '#ff3b3b', 40, 1.5);
     spawnExplosionParticles(world, boss.x, boss.y, '#3bc8ff', 40, 1.5);

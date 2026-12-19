@@ -5,7 +5,13 @@ import {
   drawRoomBanner,
   drawRoomDoors,
 } from './renderArenaTheme';
-import { drawBoss, drawEnemy, drawPlayer, drawRainZones } from './renderEntities';
+import {
+  drawBoss,
+  drawDecoratedPine,
+  drawEnemy,
+  drawPlayer,
+  drawRainZones,
+} from './renderEntities';
 import { clamp } from './systems/player';
 import type { GiftBox, WorldState } from './types';
 
@@ -160,27 +166,9 @@ function drawNewYearSkyline(ctx: CanvasRenderingContext2D, time: number): void {
     }
   }
 
-  // İki küçük karlı çam ağacı silüeti (köşelerde)
-  const drawPine = (px: number, scale: number): void => {
-    ctx.fillStyle = 'rgba(11, 20, 34, 0.85)';
-    for (let t = 0; t < 3; t++) {
-      const ty = baseY - 26 * scale - t * 22 * scale;
-      const tw = (36 - t * 8) * scale;
-      ctx.beginPath();
-      ctx.moveTo(px, ty - 28 * scale);
-      ctx.lineTo(px + tw, ty + 14 * scale);
-      ctx.lineTo(px - tw, ty + 14 * scale);
-      ctx.closePath();
-      ctx.fill();
-    }
-    // Tepede küçük altın yıldız
-    ctx.fillStyle = 'rgba(255, 224, 130, 0.75)';
-    ctx.beginPath();
-    ctx.arc(px, baseY - 98 * scale, 3 * scale, 0, Math.PI * 2);
-    ctx.fill();
-  };
-  drawPine(54, 1.0);
-  drawPine(CONFIG.WIDTH - 58, 1.1);
+  // İki köşede ışıl ışıl süslü Yılbaşı Çam Ağacı
+  drawDecoratedPine(ctx, 56, baseY - 2, 1.05, time, 11);
+  drawDecoratedPine(ctx, CONFIG.WIDTH - 58, baseY - 2, 1.15, time, 22);
   ctx.restore();
 }
 
@@ -231,6 +219,72 @@ export function renderBackdrop(ctx: CanvasRenderingContext2D, world: WorldState)
   }
 }
 
+function drawFireworkExplosion(
+  ctx: CanvasRenderingContext2D,
+  ex: { x: number; y: number; radius: number; color: string; life: number; maxLife: number },
+): void {
+  const t = ex.life / ex.maxLife;
+  const r = ex.radius * (0.35 + (1 - t) * 0.65);
+
+  // Sıcak bloom parlaması
+  const bloom = ctx.createRadialGradient(ex.x, ex.y, 2, ex.x, ex.y, r * 1.25);
+  bloom.addColorStop(0, ex.color);
+  bloom.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = t * 0.32;
+  ctx.fillStyle = bloom;
+  ctx.beginPath();
+  ctx.arc(ex.x, ex.y, r * 1.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Dış şok halkası
+  ctx.strokeStyle = ex.color;
+  ctx.globalAlpha = t * 0.9;
+  ctx.lineWidth = 4 * t + 1;
+  ctx.beginPath();
+  ctx.arc(ex.x, ex.y, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Merkez 8 kollu yılbaşı yıldız flaşı
+  if (t > 0.52) {
+    const ft = (t - 0.52) / 0.48;
+    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = ft * 0.95;
+    ctx.beginPath();
+    for (let k = 0; k < 16; k++) {
+      const a = (k * Math.PI) / 8;
+      const sr = (k % 2 === 0 ? ex.radius * 0.68 : ex.radius * 0.22) * ft;
+      if (k === 0) ctx.moveTo(ex.x + Math.cos(a) * sr, ex.y + Math.sin(a) * sr);
+      else ctx.lineTo(ex.x + Math.cos(a) * sr, ex.y + Math.sin(a) * sr);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawParticlesLayer(ctx: CanvasRenderingContext2D, world: WorldState): void {
+  for (let i = 0; i < world.particles.length; i++) {
+    const pt = world.particles[i];
+    const alpha = clamp(pt.life / pt.maxLife, 0, 1);
+    const flicker = pt.twinkle ? (Math.sin(world.time * 42 + i * 7) > 0 ? 1 : 0.25) : 1;
+    ctx.globalAlpha = alpha * flicker;
+
+    if (pt.streak && pt.prevX !== undefined && pt.prevY !== undefined) {
+      ctx.strokeStyle = pt.color;
+      ctx.lineWidth = Math.max(1.2, pt.r * alpha);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pt.prevX, pt.prevY);
+      ctx.lineTo(pt.x, pt.y);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.r * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 export function renderShowEffects(ctx: CanvasRenderingContext2D, world: WorldState): void {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -248,34 +302,10 @@ export function renderShowEffects(ctx: CanvasRenderingContext2D, world: WorldSta
   }
 
   for (let i = 0; i < world.explosions.length; i++) {
-    const ex = world.explosions[i];
-    const t = ex.life / ex.maxLife;
-    const r = ex.radius * (0.35 + (1 - t) * 0.65);
-    ctx.strokeStyle = ex.color;
-    ctx.globalAlpha = t * 0.9;
-    ctx.lineWidth = 4 * t + 1;
-    ctx.beginPath();
-    ctx.arc(ex.x, ex.y, r, 0, Math.PI * 2);
-    ctx.stroke();
-    if (t > 0.65) {
-      ctx.fillStyle = '#ffffff';
-      ctx.globalAlpha = (t - 0.65) * 2.2;
-      ctx.beginPath();
-      ctx.arc(ex.x, ex.y, ex.radius * 0.45, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawFireworkExplosion(ctx, world.explosions[i]);
   }
 
-  for (let i = 0; i < world.particles.length; i++) {
-    const pt = world.particles[i];
-    const alpha = clamp(pt.life / pt.maxLife, 0, 1);
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = pt.color;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, pt.r * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
-    ctx.fill();
-  }
-
+  drawParticlesLayer(ctx, world);
   ctx.restore();
 }
 
@@ -376,19 +406,25 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
     drawGiftBox(ctx, world.giftBox);
   }
 
-  // Can kıvılcımları
+  // Can kıvılcımları (parlayan yılbaşı yıldız süsü)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < world.pickups.length; i++) {
     const c = world.pickups[i];
-    const pulse = 5 + Math.sin(world.time * 7 + c.phase) * 1.5;
+    const pulse = 7.5 + Math.sin(world.time * 7 + c.phase) * 1.6;
     ctx.fillStyle = '#5cff8d';
     ctx.beginPath();
-    ctx.arc(c.x, c.y, pulse, 0, Math.PI * 2);
+    for (let k = 0; k < 10; k++) {
+      const a = (k * Math.PI) / 5 + world.time * 2;
+      const r = k % 2 === 0 ? pulse : pulse * 0.42;
+      if (k === 0) ctx.moveTo(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r);
+      else ctx.lineTo(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r);
+    }
+    ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(c.x, c.y, pulse * 0.45, 0, Math.PI * 2);
+    ctx.arc(c.x, c.y, 2.5, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -491,33 +527,10 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
   }
 
   for (let i = 0; i < world.explosions.length; i++) {
-    const ex = world.explosions[i];
-    const t = ex.life / ex.maxLife;
-    const r = ex.radius * (0.35 + (1 - t) * 0.65);
-    ctx.strokeStyle = ex.color;
-    ctx.globalAlpha = t * 0.9;
-    ctx.lineWidth = 4 * t + 1;
-    ctx.beginPath();
-    ctx.arc(ex.x, ex.y, r, 0, Math.PI * 2);
-    ctx.stroke();
-    if (t > 0.65) {
-      ctx.fillStyle = '#ffffff';
-      ctx.globalAlpha = (t - 0.65) * 2.2;
-      ctx.beginPath();
-      ctx.arc(ex.x, ex.y, ex.radius * 0.45, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawFireworkExplosion(ctx, world.explosions[i]);
   }
 
-  for (let i = 0; i < world.particles.length; i++) {
-    const pt = world.particles[i];
-    const alpha = clamp(pt.life / pt.maxLife, 0, 1);
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = pt.color;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, pt.r * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
-    ctx.fill();
-  }
+  drawParticlesLayer(ctx, world);
 
   ctx.restore();
 

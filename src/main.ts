@@ -1,5 +1,5 @@
 import './style.css';
-import { playClick } from './audio';
+import { playClick, setMusicMode } from './audio';
 import { CONFIG } from './config';
 import { renderArena, renderBackdrop, renderShowEffects } from './render';
 import {
@@ -192,12 +192,14 @@ function update(dt: number): void {
   updateCamera(world.camera, dt);
 
   if (world.mode === 'MENU') {
+    setMusicMode('calm');
     updateMenuFireworks(world, dt);
     updateParticles(world, dt);
     return;
   }
 
   if (world.mode === 'ROOM') {
+    setMusicMode(world.boss && world.boss.active ? 'boss' : 'combat');
     world.runTime += dt;
     updatePlayer(world, input, dt);
     updateHeat(world, dt);
@@ -264,10 +266,14 @@ function update(dt: number): void {
       recordRunFinished(world, true);
     }
   } else if (world.mode === 'VICTORY') {
+    setMusicMode('calm');
     updateVictoryShow(world, dt);
     updateParticles(world, dt);
   } else if (world.mode === 'GAME_OVER') {
+    setMusicMode('calm');
     updateParticles(world, dt);
+  } else {
+    setMusicMode('calm');
   }
 }
 
