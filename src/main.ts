@@ -323,13 +323,17 @@ function update(dt: number): void {
   }
 }
 
-function renderUIScaled(drawFn: (uiInput: typeof input) => void): void {
+function renderUIScaled(drawFn: (uiInput: typeof input) => void, withBackdrop = true): void {
   const tr = getUIScaleTransform(world.camera);
   const uiMouse = screenToUI(world.camera, input.mouseX, input.mouseY);
   const uiInput = { ...input, mouseX: uiMouse.x, mouseY: uiMouse.y };
   ctx.save();
-  ctx.fillStyle = '#040610';
-  ctx.fillRect(0, 0, world.camera.viewW, world.camera.viewH);
+  if (withBackdrop) {
+    renderBackdrop(ctx, world, true);
+  } else {
+    ctx.fillStyle = '#040610';
+    ctx.fillRect(0, 0, world.camera.viewW, world.camera.viewH);
+  }
   ctx.translate(tr.offsetX, tr.offsetY);
   ctx.scale(tr.scale, tr.scale);
   drawFn(uiInput);
@@ -350,21 +354,18 @@ function render(): void {
       drawMainMenu(ctx, world, input);
     } else {
       renderUIScaled((uiIn) => {
-        renderBackdrop(ctx, world);
         renderShowEffects(ctx, world);
         drawMainMenu(ctx, world, uiIn);
-      });
+      }, true);
     }
   } else if (world.mode === 'KIT_SELECT') {
     renderUIScaled((uiIn) => {
-      renderBackdrop(ctx, world);
       drawKitSelect(ctx, world, uiIn);
-    });
+    }, true);
   } else if (world.mode === 'WORKBENCH') {
     renderUIScaled((uiIn) => {
-      renderBackdrop(ctx, world);
       drawWorkbench(ctx, world, uiIn);
-    });
+    }, true);
   } else if (world.mode === 'REWARD') {
     renderArena(ctx, world);
     const tr = getUIScaleTransform(world.camera);
@@ -389,10 +390,9 @@ function render(): void {
     ctx.restore();
   } else if (world.mode === 'VICTORY') {
     renderUIScaled((uiIn) => {
-      renderBackdrop(ctx, world);
       renderShowEffects(ctx, world);
       drawEndScreen(ctx, world, uiIn);
-    });
+    }, true);
   } else if (world.mode === 'GAME_OVER') {
     renderArena(ctx, world);
     const tr = getUIScaleTransform(world.camera);

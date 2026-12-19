@@ -145,10 +145,10 @@ function drawNewYearSkyline(ctx: CanvasRenderingContext2D, time: number): void {
 export function renderBackdrop(
   ctx: CanvasRenderingContext2D,
   world: WorldState,
-  nativePortrait = false,
+  fullViewport = false,
 ): void {
-  const bw = nativePortrait ? world.camera.viewW : CONFIG.WIDTH;
-  const bh = nativePortrait ? world.camera.viewH : CONFIG.HEIGHT;
+  const bw = fullViewport ? world.camera.viewW : CONFIG.WIDTH;
+  const bh = fullViewport ? world.camera.viewH : CONFIG.HEIGHT;
   const bg = ctx.createLinearGradient(0, 0, 0, bh);
   bg.addColorStop(0, '#040610');
   bg.addColorStop(0.65, '#0b0f2a');
@@ -158,8 +158,8 @@ export function renderBackdrop(
 
   for (let i = 0; i < world.stars.length; i++) {
     const st = world.stars[i];
-    const sx = nativePortrait ? (st.x % bw) : st.x;
-    const sy = nativePortrait ? ((st.y / CONFIG.HEIGHT) * bh) : st.y;
+    const sx = fullViewport ? ((st.x / CONFIG.WIDTH) * bw) : st.x;
+    const sy = fullViewport ? ((st.y / CONFIG.HEIGHT) * bh) : st.y;
     const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(world.time * st.speed + st.phase));
     ctx.fillStyle = `rgba(220, 232, 255, ${alpha.toFixed(2)})`;
     ctx.beginPath();
@@ -167,9 +167,10 @@ export function renderBackdrop(
     ctx.fill();
   }
 
-  if (nativePortrait) {
+  if (fullViewport) {
     ctx.save();
     ctx.translate(0, bh - CONFIG.HEIGHT);
+    ctx.scale(bw / CONFIG.WIDTH, 1);
     drawNewYearSkyline(ctx, world.time);
     ctx.restore();
   } else {
@@ -179,8 +180,8 @@ export function renderBackdrop(
   // Yağan kar taneleri
   for (let i = 0; i < world.snowflakes.length; i++) {
     const sf = world.snowflakes[i];
-    const sx = nativePortrait ? (sf.x % bw) : sf.x;
-    const sy = nativePortrait ? (sf.y % bh) : sf.y;
+    const sx = fullViewport ? (sf.x % bw) : sf.x;
+    const sy = fullViewport ? (sf.y % bh) : sf.y;
     ctx.fillStyle = `rgba(235, 244, 255, ${sf.alpha.toFixed(2)})`;
     ctx.beginPath();
     ctx.arc(sx, sy, sf.r, 0, Math.PI * 2);

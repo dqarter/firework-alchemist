@@ -40,15 +40,22 @@ export function resizeCanvas(canvas: HTMLCanvasElement, camera: CameraState): vo
     camera.viewW = PORTRAIT_W;
     camera.viewH = Math.max(760, Math.min(1320, Math.round(PORTRAIT_W * (winH / winW))));
     camera.scale = winW / camera.viewW;
-    canvas.style.width = `${winW}px`;
-    canvas.style.height = `${winH}px`;
   } else {
-    camera.viewW = CONFIG.WIDTH;
-    camera.viewH = CONFIG.HEIGHT;
-    camera.scale = Math.min(winW / camera.viewW, winH / camera.viewH);
-    canvas.style.width = `${Math.floor(camera.viewW * camera.scale)}px`;
-    canvas.style.height = `${Math.floor(camera.viewH * camera.scale)}px`;
+    // Masaüstü / yatay tarayıcıda da sağ/sol veya üst/alt siyah boşluk olmadan tam ekran doldur
+    const targetAspect = CONFIG.WIDTH / CONFIG.HEIGHT;
+    const winAspect = winW / Math.max(1, winH);
+    if (winAspect >= targetAspect) {
+      camera.viewH = CONFIG.HEIGHT;
+      camera.viewW = Math.min(CONFIG.WORLD_WIDTH, Math.round(CONFIG.HEIGHT * winAspect));
+    } else {
+      camera.viewW = CONFIG.WIDTH;
+      camera.viewH = Math.min(CONFIG.WORLD_HEIGHT, Math.round(CONFIG.WIDTH / winAspect));
+    }
+    camera.scale = winW / camera.viewW;
   }
+
+  canvas.style.width = `${winW}px`;
+  canvas.style.height = `${winH}px`;
 
   canvas.dataset.viewW = String(camera.viewW);
   canvas.dataset.viewH = String(camera.viewH);
@@ -74,20 +81,18 @@ export function clientToLogical(
   };
 }
 
-// Portre (540x960) modda 1280x720 menü UI'larını dikey ortalayıp ölçeklemek için yardımcı
+// Herhangi bir ekran oranında 1280x720 menü/tezgâh UI'larını ortalayıp ölçeklemek için yardımcı
 export function getUIScaleTransform(camera: CameraState): {
   scale: number;
   offsetX: number;
   offsetY: number;
 } {
-  if (!camera.portrait) {
-    return { scale: 1, offsetX: 0, offsetY: 0 };
-  }
-  const scale = camera.viewW / CONFIG.WIDTH;
+  const scale = Math.min(camera.viewW / CONFIG.WIDTH, camera.viewH / CONFIG.HEIGHT);
+  const scaledW = CONFIG.WIDTH * scale;
   const scaledH = CONFIG.HEIGHT * scale;
   return {
     scale,
-    offsetX: 0,
+    offsetX: (camera.viewW - scaledW) / 2,
     offsetY: (camera.viewH - scaledH) / 2,
   };
 }

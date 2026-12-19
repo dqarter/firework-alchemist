@@ -398,7 +398,7 @@ export function drawMainMenu(
 
   ctx.save();
   ctx.fillStyle = 'rgba(4, 6, 18, 0.45)';
-  ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+  ctx.fillRect(-1000, -1000, CONFIG.WIDTH + 2000, CONFIG.HEIGHT + 2000);
 
   // Sol ve sağda büyük ışıl ışıl Yılbaşı Çam Ağaçları + Kardan Adamlar
   drawGrandPine(ctx, 165, CONFIG.HEIGHT - 32, 1.9, world.time, 3);
@@ -725,7 +725,7 @@ export function drawPauseMenu(
 
   ctx.save();
   ctx.fillStyle = 'rgba(4, 6, 16, 0.8)';
-  ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+  ctx.fillRect(-1000, -1000, CONFIG.WIDTH + 2000, CONFIG.HEIGHT + 2000);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -818,7 +818,7 @@ export function drawEndScreen(
 
   ctx.save();
   ctx.fillStyle = 'rgba(4, 6, 16, 0.86)';
-  ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+  ctx.fillRect(-1000, -1000, CONFIG.WIDTH + 2000, CONFIG.HEIGHT + 2000);
 
   if (isVictory) {
     drawGrandPine(ctx, 155, CONFIG.HEIGHT - 36, 1.75, world.time, 2);
