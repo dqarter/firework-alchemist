@@ -7,21 +7,23 @@ import {
   triggerExplosion,
   triggerOverheatAccident,
 } from './combat';
-import { computeFireworkStats } from './firework';
+import { computeFireworkStats, syncActiveSlotHeat } from './firework';
 import { addParticle } from './particles';
 import { clamp, distSq } from './player';
 
 export function fireWeapon(world: WorldState, input: InputState): void {
   const p = world.player;
-  if (p.overheatLockTimer > 0) return;
+  const s = world.activeSlot;
+  if (p.overheatLocks[s] > 0 || p.swapCooldown > 0) return;
 
   const stats = computeFireworkStats(world.loadout, world.partLevels);
   const heatGain = stats.heatPerShot * (p.wetTimer > 0 ? 2 : 1);
-  p.heat += heatGain;
-  p.coolDelayTimer = CONFIG.HEAT_COOL_DELAY;
+  p.heats[s] += heatGain;
+  p.coolDelays[s] = CONFIG.HEAT_COOL_DELAY;
+  syncActiveSlotHeat(world);
   p.fireCooldown = 1 / stats.fireRate;
 
-  if (p.heat >= p.heatMax) {
+  if (p.heats[s] >= p.heatMax) {
     triggerOverheatAccident(world, stats);
     return;
   }
@@ -284,7 +286,15 @@ export function updateProjectiles(world: WorldState, dt: number): void {
             const rr = spinRadius + e.radius;
             if (distSq(b.x, b.y, e.x, e.y) <= rr * rr) {
               damageEnemy(e, tickDmg, b.x, b.y, false);
-              applyElementOnHit(world, e, tickDmg, st.color, st.colorBonus, true);
+              applyElementOnHit(
+                world,
+                e,
+                tickDmg,
+                st.color,
+                st.colorBonus,
+                true,
+                st.recipeId === 'tesla_topaci',
+              );
             }
           }
           if (world.boss && world.boss.active) {

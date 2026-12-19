@@ -5,6 +5,7 @@ import { clientToLogical } from './camera';
 export interface InputCallbacks {
   onKeyDown: (code: string, e: KeyboardEvent) => void;
   onMouseDown: (x: number, y: number) => void;
+  onWheel?: (deltaY: number) => void;
 }
 
 export function createInput(): InputState {
@@ -48,6 +49,17 @@ export function bindInput(
   window.addEventListener('mouseup', (e: MouseEvent) => {
     if (e.button === 0) input.mouseDown = false;
   });
+
+  canvas.addEventListener(
+    'wheel',
+    (e: WheelEvent) => {
+      if (callbacks.onWheel) {
+        e.preventDefault();
+        callbacks.onWheel(e.deltaY);
+      }
+    },
+    { passive: false },
+  );
 
   window.addEventListener('blur', () => {
     input.mouseDown = false;

@@ -5,8 +5,10 @@ import {
   applyRewardCard,
   clearAllTips,
   createInitialWorld,
+  debugToggleDualUnlock,
   equipPart,
   launchCurrentRoom,
+  recordRunFinished,
   spawnGuaranteedGiftBox,
   startRunWithKit,
   toggleSound,
@@ -22,9 +24,10 @@ import {
   spawnEnemy,
   updateEnemies,
   updateEnemyProjectiles,
+  updateIceZones,
   updateRainZones,
 } from './systems/enemyAI';
-import { updateHeat } from './systems/firework';
+import { swapFireworkSlot, updateHeat } from './systems/firework';
 import { bindInput, createInput } from './systems/input';
 import { updateParticles } from './systems/particles';
 import { tryDash, updatePlayer } from './systems/player';
@@ -59,7 +62,9 @@ const input = createInput();
 bindInput(canvas, input, {
   onKeyDown: (code, e) => {
     if (code === 'Escape') {
-      if (world.mode === 'ROOM') {
+      if (world.mode === 'MENU' && world.recipeBookOpen) {
+        world.recipeBookOpen = false;
+      } else if (world.mode === 'ROOM') {
         world.mode = 'PAUSED';
         input.mouseDown = false;
       } else if (world.mode === 'PAUSED') {
@@ -68,9 +73,25 @@ bindInput(canvas, input, {
       return;
     }
 
+    // DEBUG: Ana menüde Shift + U ile İkinci Fişek kilidini aç/kapa (Bölüm 9.3)
+    if (world.mode === 'MENU' && e.shiftKey && code === 'KeyU') {
+      debugToggleDualUnlock(world);
+      return;
+    }
+
+    if (code === 'KeyQ' && world.mode === 'ROOM') {
+      swapFireworkSlot(world);
+      return;
+    }
+
     if (code === 'Space' && world.mode === 'ROOM') {
       e.preventDefault();
       tryDash(world, input);
+    }
+  },
+  onWheel: () => {
+    if (world.mode === 'ROOM') {
+      swapFireworkSlot(world);
     }
   },
   onMouseDown: (x, y) => {
@@ -125,7 +146,12 @@ bindInput(canvas, input, {
         world,
         x,
         y,
-        (partId) => equipPart(world, partId),
+        (partId) => {
+          const isNewRecipe = equipPart(world, partId);
+          if (isNewRecipe) {
+            triggerTip(world, 'first_recipe');
+          }
+        },
         () => {
           launchCurrentRoom(world);
           if (world.roomIndex === 1) {
@@ -156,7 +182,7 @@ function update(dt: number): void {
   if (world.mode === 'ROOM') {
     world.runTime += dt;
     updatePlayer(world, input, dt);
-    updateHeat(world.player, dt);
+    updateHeat(world, dt);
 
     // İpuçları tetikleyicileri (Bölüm 14.1)
     if (world.player.heat >= world.player.heatMax * 0.6) {
@@ -201,11 +227,19 @@ function update(dt: number): void {
       }
     }
     updateRainZones(world, dt);
+    updateIceZones(world, dt);
     updateEnemyProjectiles(world, dt);
     updateDelayedExplosions(world, dt);
     updateProjectiles(world, dt);
     updateEnemies(world, dt);
     updateParticles(world, dt);
+
+    // Koşu bu karede ölüm veya zaferle bittiyse istatistikleri ve kilitleri kaydet
+    if ((world.mode as string) === 'GAME_OVER') {
+      recordRunFinished(world, false);
+    } else if ((world.mode as string) === 'VICTORY') {
+      recordRunFinished(world, true);
+    }
   } else if (world.mode === 'VICTORY') {
     updateVictoryShow(world, dt);
     updateParticles(world, dt);

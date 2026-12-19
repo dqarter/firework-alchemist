@@ -34,6 +34,10 @@ export function createPlayer(): Player {
     heatMax: CONFIG.HEAT_MAX,
     coolDelayTimer: 0,
     overheatLockTimer: 0,
+    heats: [0, 0],
+    coolDelays: [0, 0],
+    overheatLocks: [0, 0],
+    swapCooldown: 0,
     wetTimer: 0,
   };
 }

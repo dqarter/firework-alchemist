@@ -2,6 +2,7 @@ import { CONFIG } from '../config';
 import type { ColorPartDef, Enemy, FireworkStats, WorldState } from '../types';
 import { damageBoss } from './boss';
 import { addShake } from './camera';
+import { syncActiveSlotHeat } from './firework';
 import { spawnExplosionParticles } from './particles';
 import { clamp, damagePlayer, distSq } from './player';
 
@@ -43,6 +44,7 @@ export function applyElementOnHit(
   colorPart: ColorPartDef,
   colorBonus: number,
   allowChain: boolean,
+  teslaBoost = false,
 ): void {
   if (enemy.hp <= 0) return;
 
@@ -55,8 +57,9 @@ export function applyElementOnHit(
   } else if (colorPart.id === 'mavi') {
     enemy.freezeTimer = CONFIG.FREEZE_DURATION * colorBonus;
   } else if (colorPart.id === 'mor' && allowChain) {
+    const chainRange = teslaBoost ? CONFIG.CHAIN_RANGE * 1.45 : CONFIG.CHAIN_RANGE;
     let closest: Enemy | null = null;
-    let closestDistSq = CONFIG.CHAIN_RANGE * CONFIG.CHAIN_RANGE;
+    let closestDistSq = chainRange * chainRange;
     for (let i = 0; i < world.enemies.length; i++) {
       const other = world.enemies[i];
       if (other === enemy || other.hp <= 0) continue;
@@ -67,7 +70,8 @@ export function applyElementOnHit(
       }
     }
     if (closest) {
-      const chainDmg = baseDamage * CONFIG.CHAIN_DMG_MULT * colorBonus;
+      const chainDmg =
+        baseDamage * CONFIG.CHAIN_DMG_MULT * colorBonus * (teslaBoost ? 1.25 : 1);
       damageEnemy(closest, chainDmg, enemy.x, enemy.y);
       world.lightningBolts.push({
         x1: enemy.x,
@@ -160,17 +164,46 @@ export function triggerExplosion(world: WorldState, opts: ExplosionOptions): voi
     }
   }
 
-  if (allowDoubleFuse && stats && stats.fuse.id === 'cift') {
-    world.delayedExplosions.push({
+  // Tarif: Buz Yağmuru (Mortar + Mavi) → 2 sn kalan buz alanı
+  if (stats && stats.recipeId === 'buz_yagmuru') {
+    world.iceZones.push({
       x,
       y,
-      radius: radius * stats.doubleRadMult,
-      damage: damage * stats.doubleDmgMult,
-      colorPart,
-      colorBonus,
-      timer: CONFIG.DOUBLE_FUSE_DELAY,
-      maxTimer: CONFIG.DOUBLE_FUSE_DELAY,
+      radius,
+      life: 2.0,
+      maxLife: 2.0,
     });
+  }
+
+  // Çift fitil veya Tarif: Kaos Kıvılcımı (Ağır + Çift → 5 rastgele küçük patlama, %40 hasar)
+  if (allowDoubleFuse && stats && stats.fuse.id === 'cift') {
+    if (stats.recipeId === 'kaos_kivilcimi') {
+      for (let k = 0; k < 5; k++) {
+        const ang = (k * Math.PI * 2) / 5 + (Math.random() - 0.5) * 0.5;
+        const dist = radius * (0.65 + Math.random() * 0.55);
+        world.delayedExplosions.push({
+          x: clamp(x + Math.cos(ang) * dist, 20, CONFIG.WIDTH - 20),
+          y: clamp(y + Math.sin(ang) * dist, 20, CONFIG.HEIGHT - 20),
+          radius: radius * 0.65,
+          damage: damage * 0.4,
+          colorPart,
+          colorBonus,
+          timer: CONFIG.DOUBLE_FUSE_DELAY + k * 0.05,
+          maxTimer: CONFIG.DOUBLE_FUSE_DELAY + k * 0.05,
+        });
+      }
+    } else {
+      world.delayedExplosions.push({
+        x,
+        y,
+        radius: radius * stats.doubleRadMult,
+        damage: damage * stats.doubleDmgMult,
+        colorPart,
+        colorBonus,
+        timer: CONFIG.DOUBLE_FUSE_DELAY,
+        maxTimer: CONFIG.DOUBLE_FUSE_DELAY,
+      });
+    }
   }
 }
 
@@ -179,8 +212,10 @@ export function triggerOverheatAccident(
   stats: FireworkStats,
 ): void {
   const p = world.player;
-  p.heat = CONFIG.OVERHEAT_RESET_HEAT;
-  p.overheatLockTimer = CONFIG.OVERHEAT_LOCK_TIME;
+  const s = world.activeSlot;
+  p.heats[s] = CONFIG.OVERHEAT_RESET_HEAT;
+  p.overheatLocks[s] = CONFIG.OVERHEAT_LOCK_TIME;
+  syncActiveSlotHeat(world);
 
   damagePlayer(world, CONFIG.OVERHEAT_DAMAGE, true);
   addShake(world.camera, 13, 0.35);

@@ -7,14 +7,21 @@ import {
   getPartDef,
   SLOT_LABELS,
 } from './data/parts';
+import { findActiveRecipe } from './data/recipes';
 import { ROOMS } from './data/rooms';
 import {
+  loadDiscoveredRecipes,
+  loadDualUnlocked,
   loadLastKit,
   loadSoundEnabled,
+  loadStats,
   loadTipsSeen,
   resetTipsSeen,
+  saveDiscoveredRecipes,
+  saveDualUnlocked,
   saveLastKit,
   saveSoundEnabled,
+  saveStats,
 } from './storage';
 import { createBoss } from './systems/boss';
 import { createCamera } from './systems/camera';
@@ -82,6 +89,16 @@ export function createInitialWorld(): WorldState {
     tipsSeen: loadTipsSeen(),
     activeTipText: '',
     activeTipTimer: 0,
+    dualUnlocked: loadDualUnlocked(),
+    dualActiveInRun: false,
+    dualJustUnlocked: false,
+    discoveredRecipes: loadDiscoveredRecipes(),
+    runDiscoveredRecipes: [],
+    stats: loadStats(),
+    recipeBookOpen: false,
+    activeSlot: 0,
+    workbenchSlot: 0,
+    loadouts: [{ ...kit.loadout }, { ...kit.loadout }],
     usedColors: [kit.loadout.color],
     usedBodies: [kit.loadout.body],
     menuFireworkTimer: 0.9,
@@ -110,6 +127,7 @@ export function createInitialWorld(): WorldState {
     enemies: [],
     enemyProjectiles: [],
     rainZones: [],
+    iceZones: [],
     boss: null,
     spawns: [],
     pickups: [],
@@ -129,6 +147,7 @@ export function clearArenaEntities(world: WorldState): void {
   world.enemies.length = 0;
   world.enemyProjectiles.length = 0;
   world.rainZones.length = 0;
+  world.iceZones.length = 0;
   world.boss = null;
   world.spawns.length = 0;
   world.pickups.length = 0;
@@ -151,7 +170,13 @@ export function startRunWithKit(world: WorldState, kitId: KitId): void {
   world.noticeText = '';
   world.noticeTimer = 0;
 
-  world.loadout = { ...kit.loadout };
+  world.loadouts = [{ ...kit.loadout }, { ...kit.loadout }];
+  world.activeSlot = 0;
+  world.workbenchSlot = 0;
+  world.loadout = world.loadouts[0];
+  world.dualActiveInRun = world.dualUnlocked;
+  world.dualJustUnlocked = false;
+  world.runDiscoveredRecipes = [];
   world.usedColors = [kit.loadout.color];
   world.usedBodies = [kit.loadout.body];
   world.victoryShow = { timer: 0, duration: 9.0, burstTimer: 0.2, finished: false };
@@ -179,14 +204,25 @@ export function launchCurrentRoom(world: WorldState): void {
   world.player.vx = 0;
   world.player.vy = 0;
   world.player.heat = 0;
+  world.player.heats = [0, 0];
+  world.player.coolDelays = [0, 0];
+  world.player.overheatLocks = [0, 0];
   world.player.overheatLockTimer = 0;
+  world.player.swapCooldown = 0;
   world.player.dashCooldown = 0;
   world.player.dashTimer = 0;
   world.player.iframeTimer = 0.5;
   world.player.wetTimer = 0;
+  world.activeSlot = 0;
+  world.loadout = world.loadouts[0];
 
   if (world.roomIndex > ROOMS.length) {
-    // BOSS: Ebedi Gece
+    // BOSS: Ebedi Gece — ilk kez ulaşılınca İkinci Fişek kilidi kaydedilir (bildirim koşu sonunda!)
+    if (!world.dualUnlocked) {
+      world.dualUnlocked = true;
+      world.dualJustUnlocked = true;
+      saveDualUnlocked(true);
+    }
     world.spawner = createSpawnerState();
     world.boss = createBoss();
   } else {
@@ -210,24 +246,68 @@ export function grantPartOrUpgrade(
   return { isUpgrade: true, newLevel: next };
 }
 
-export function equipPart(world: WorldState, partId: AnyPartId): void {
-  if (!world.ownedParts.includes(partId)) return;
+export function equipPart(world: WorldState, partId: AnyPartId): boolean {
+  if (!world.ownedParts.includes(partId)) return false;
+  const targetSlot = world.dualActiveInRun ? world.workbenchSlot : 0;
+  const targetLoadout = world.loadouts[targetSlot];
   const def = getPartDef(partId);
   if (def.slot === 'body') {
-    world.loadout.body = partId as BodyPartId;
-    if (!world.usedBodies.includes(world.loadout.body)) {
-      world.usedBodies.push(world.loadout.body);
+    targetLoadout.body = partId as BodyPartId;
+    if (!world.usedBodies.includes(targetLoadout.body)) {
+      world.usedBodies.push(targetLoadout.body);
     }
   } else if (def.slot === 'powder') {
-    world.loadout.powder = partId as PowderPartId;
+    targetLoadout.powder = partId as PowderPartId;
   } else if (def.slot === 'fuse') {
-    world.loadout.fuse = partId as FusePartId;
+    targetLoadout.fuse = partId as FusePartId;
   } else {
-    world.loadout.color = partId as ColorPartId;
-    if (!world.usedColors.includes(world.loadout.color)) {
-      world.usedColors.push(world.loadout.color);
+    targetLoadout.color = partId as ColorPartId;
+    if (!world.usedColors.includes(targetLoadout.color)) {
+      world.usedColors.push(targetLoadout.color);
     }
   }
+  if (targetSlot === world.activeSlot) {
+    world.loadout = targetLoadout;
+  }
+
+  // Tarif keşfi kontrolü (Bölüm 5.8)
+  const recipe = findActiveRecipe(targetLoadout);
+  if (recipe && !world.discoveredRecipes.includes(recipe.id)) {
+    world.discoveredRecipes.push(recipe.id);
+    world.runDiscoveredRecipes.push(recipe.id);
+    saveDiscoveredRecipes(world.discoveredRecipes);
+    world.noticeText = `YENİ TARİF KEŞFEDİLDİ: ${recipe.name}!`;
+    world.noticeTimer = 2.6;
+    return true;
+  }
+  return false;
+}
+
+export function recordRunFinished(world: WorldState, isWin: boolean): void {
+  world.stats.runs += 1;
+  if (isWin) world.stats.wins += 1;
+  const reached = isWin ? 6 : world.roomIndex;
+  if (reached > world.stats.bestRoom) {
+    world.stats.bestRoom = reached;
+  }
+  saveStats(world.stats);
+
+  // 3 koşu tamamlanınca İkinci Fişek kilidi açılır (Bölüm 9.1)
+  if (!world.dualUnlocked && world.stats.runs >= 3) {
+    world.dualUnlocked = true;
+    world.dualJustUnlocked = true;
+    saveDualUnlocked(true);
+  }
+}
+
+// DEBUG: Ana menüde Shift + U ile İkinci Fişek kilidini aç/kapa (Bölüm 9.3)
+export function debugToggleDualUnlock(world: WorldState): void {
+  world.dualUnlocked = !world.dualUnlocked;
+  saveDualUnlocked(world.dualUnlocked);
+  world.noticeText = world.dualUnlocked
+    ? 'DEBUG: İkinci Fişek kilidi AÇILDI!'
+    : 'DEBUG: İkinci Fişek kilidi KAPATILDI!';
+  world.noticeTimer = 2.2;
 }
 
 export function spawnGuaranteedGiftBox(world: WorldState): void {

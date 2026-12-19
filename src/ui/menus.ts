@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import { formatLevelRoman } from '../data/parts';
+import { RECIPES } from '../data/recipes';
 import { computeFireworkStats } from '../systems/firework';
 import { formatClock } from '../systems/spawner';
 import type { InputState, WorldState } from '../types';
@@ -52,19 +53,24 @@ function drawButton(
 
 function getMainMenuButtons(world: WorldState): MenuButton[] {
   const bw = 270;
-  const bh = 52;
+  const bh = 50;
   const cx = CONFIG.WIDTH / 2 - bw / 2;
   return [
-    { id: 'play', label: 'OYNA', rect: { x: cx, y: 392, w: bw, h: bh }, primary: true },
+    { id: 'play', label: 'OYNA', rect: { x: cx, y: 376, w: bw, h: bh }, primary: true },
+    {
+      id: 'recipes',
+      label: `TARİF DEFTERİ (${world.discoveredRecipes.length}/${RECIPES.length})`,
+      rect: { x: cx, y: 440, w: bw, h: 42 },
+    },
     {
       id: 'sound',
       label: `SES: ${world.soundEnabled ? 'AÇIK' : 'KAPALI'}`,
-      rect: { x: cx, y: 462, w: bw, h: 44 },
+      rect: { x: cx, y: 494, w: bw, h: 42 },
     },
     {
       id: 'reset_tips',
       label: 'İPUÇLARINI SIFIRLA',
-      rect: { x: cx, y: 520, w: bw, h: 40 },
+      rect: { x: cx, y: 548, w: bw, h: 38 },
     },
   ];
 }
@@ -91,8 +97,8 @@ function getEndButtons(): MenuButton[] {
   const gap = 24;
   const startX = CONFIG.WIDTH / 2 - bw - gap / 2;
   return [
-    { id: 'retry', label: 'TEKRAR OYNA', rect: { x: startX, y: 490, w: bw, h: bh }, primary: true },
-    { id: 'menu', label: 'ANA MENÜ', rect: { x: startX + bw + gap, y: 490, w: bw, h: bh } },
+    { id: 'retry', label: 'TEKRAR OYNA', rect: { x: startX, y: 548, w: bw, h: bh }, primary: true },
+    { id: 'menu', label: 'ANA MENÜ', rect: { x: startX + bw + gap, y: 548, w: bw, h: bh } },
   ];
 }
 
@@ -112,9 +118,14 @@ export function handleMenuClick(
   actions: MenuActions,
 ): void {
   if (world.mode === 'MENU') {
+    if (world.recipeBookOpen) {
+      world.recipeBookOpen = false;
+      return;
+    }
     for (const btn of getMainMenuButtons(world)) {
       if (pointInRect(x, y, btn.rect)) {
         if (btn.id === 'play') actions.onPlay();
+        else if (btn.id === 'recipes') world.recipeBookOpen = true;
         else if (btn.id === 'sound') actions.onToggleSound();
         else if (btn.id === 'reset_tips') actions.onResetTips();
         return;
@@ -177,10 +188,78 @@ export function drawMainMenu(
     drawButton(ctx, btn, pointInRect(input.mouseX, input.mouseY, btn.rect));
   }
 
+  // İkinci Fişek kilit durumu & kalıcı istatistikler (Bölüm 9.1 & 17)
+  ctx.fillStyle = world.dualUnlocked ? '#4ce08a' : 'rgba(255, 210, 125, 0.86)';
+  ctx.font = 'bold 14px monospace';
+  const lockText = world.dualUnlocked
+    ? '🔓 İkinci Fişek Açık! (Oyun içinde Q / Tekerlek ile geçiş yap)'
+    : `🔒 İkinci Fişek: ${Math.min(3, world.stats.runs)}/3 koşu ya da boss'a ulaş`;
+  ctx.fillText(lockText, CONFIG.WIDTH / 2, 620);
+
+  const bestLabel = world.stats.bestRoom >= 6 ? 'BOSS' : `Oda ${world.stats.bestRoom}`;
+  ctx.fillStyle = 'rgba(195, 210, 245, 0.65)';
+  ctx.font = '13px monospace';
+  ctx.fillText(
+    `Koşular: ${world.stats.runs}  ·  Zaferler: ${world.stats.wins}  ·  En İyi: ${world.stats.bestRoom > 0 ? bestLabel : '-'}`,
+    CONFIG.WIDTH / 2,
+    652,
+  );
+
   if (world.noticeTimer > 0) {
     ctx.fillStyle = '#ffe082';
     ctx.font = 'bold 15px monospace';
-    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 594);
+    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 686);
+  }
+
+  // Tarif Defteri overlay (Bölüm 5.8)
+  if (world.recipeBookOpen) {
+    ctx.fillStyle = 'rgba(4, 6, 16, 0.92)';
+    ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+    ctx.fillStyle = '#ffd27d';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText('TARİF DEFTERİ', CONFIG.WIDTH / 2, 96);
+
+    ctx.fillStyle = 'rgba(210, 224, 255, 0.72)';
+    ctx.font = '14px monospace';
+    ctx.fillText('Tezgâhta özel parça kombinasyonları kurarak gizli sinerjiler keşfet.', CONFIG.WIDTH / 2, 134);
+
+    let ry = 186;
+    for (const r of RECIPES) {
+      const known = world.discoveredRecipes.includes(r.id);
+      ctx.fillStyle = known ? 'rgba(24, 30, 60, 0.95)' : 'rgba(14, 16, 30, 0.85)';
+      ctx.strokeStyle = known ? '#ffd27d' : 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = known ? 2 : 1;
+      ctx.beginPath();
+      ctx.roundRect(240, ry, CONFIG.WIDTH - 480, 96, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = known ? '#ffe082' : 'rgba(180, 192, 220, 0.45)';
+      ctx.font = 'bold 19px monospace';
+      ctx.fillText(known ? `★ ${r.name}` : '???', 268, ry + 30);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = known ? '#6ecbff' : 'rgba(180, 192, 220, 0.35)';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(known ? r.comboText : '??? + ???', CONFIG.WIDTH - 268, ry + 30);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = known ? 'rgba(225, 235, 255, 0.88)' : 'rgba(180, 192, 220, 0.35)';
+      ctx.font = '13px monospace';
+      ctx.fillText(
+        known ? r.bonusText : 'Henüz keşfedilmedi. Tezgâhta farklı parçalar dene!',
+        268,
+        ry + 66,
+      );
+      ry += 112;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255, 210, 125, 0.85)';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('Kapatmak için herhangi bir yere tıkla', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 42);
   }
 
   ctx.restore();
@@ -324,9 +403,38 @@ export function drawEndScreen(
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '16px monospace';
-  ctx.fillText(`Koşu Süresi: ${timeStr}`, CONFIG.WIDTH / 2, by + 40);
-  ctx.fillText(`Yok Edilen Düşman: ${world.kills}`, CONFIG.WIDTH / 2, by + 76);
-  ctx.fillText(`Toplanan Parça: ${world.ownedParts.length} / 12`, CONFIG.WIDTH / 2, by + 112);
+  ctx.fillText(`Koşu Süresi: ${timeStr}`, CONFIG.WIDTH / 2, by + 34);
+  ctx.fillText(`Yok Edilen Düşman: ${world.kills}`, CONFIG.WIDTH / 2, by + 66);
+  ctx.fillText(`Toplanan Parça: ${world.ownedParts.length} / 12`, CONFIG.WIDTH / 2, by + 98);
+  ctx.fillText(
+    `Keşfedilen Tarifler: ${world.discoveredRecipes.length} / ${RECIPES.length}`,
+    CONFIG.WIDTH / 2,
+    by + 130,
+  );
+
+  // İkinci Fişek kilit bildirimi (Bölüm 9.1)
+  if (world.dualJustUnlocked) {
+    const ux = CONFIG.WIDTH / 2 - 360;
+    const uy = 462;
+    ctx.fillStyle = 'rgba(32, 46, 26, 0.94)';
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(ux, uy, 720, 64, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffe082';
+    ctx.font = 'bold 16px monospace';
+    ctx.fillText('🎆 YENİ KİLİT AÇILDI: İkinci Fişek!', CONFIG.WIDTH / 2, uy + 22);
+    ctx.fillStyle = '#e6ffea';
+    ctx.font = '13px monospace';
+    ctx.fillText(
+      'Artık iki fişek taşıyabilirsin. Q veya fare tekerleği ile aralarında geçiş yap.',
+      CONFIG.WIDTH / 2,
+      uy + 45,
+    );
+  }
 
   for (const btn of getEndButtons()) {
     drawButton(ctx, btn, pointInRect(input.mouseX, input.mouseY, btn.rect));

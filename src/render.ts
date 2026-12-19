@@ -280,6 +280,21 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
   renderBackdrop(ctx, world);
   drawRainZones(ctx, world.rainZones, world.time);
 
+  // Buz Yağmuru alanları (Tarif)
+  for (let i = 0; i < world.iceZones.length; i++) {
+    const z = world.iceZones[i];
+    const alpha = clamp(z.life / 0.5, 0, 1);
+    ctx.save();
+    ctx.fillStyle = `rgba(59, 200, 255, ${(0.18 * alpha).toFixed(2)})`;
+    ctx.strokeStyle = `rgba(140, 235, 255, ${(0.65 * alpha).toFixed(2)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Doğum uyarı halkaları
   for (let i = 0; i < world.spawns.length; i++) {
     const s = world.spawns[i];

@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import { ENEMIES } from '../data/enemies';
+import { findActiveRecipe } from '../data/recipes';
 import type { EnemyTypeId, WorldState } from '../types';
 import { addParticle, spawnExplosionParticles } from './particles';
 import { clamp, damagePlayer, distSq } from './player';
@@ -81,6 +82,24 @@ export function updateRainZones(world: WorldState, dt: number): void {
   }
 }
 
+export function updateIceZones(world: WorldState, dt: number): void {
+  for (let i = world.iceZones.length - 1; i >= 0; i--) {
+    const z = world.iceZones[i];
+    z.life -= dt;
+    if (z.life <= 0) {
+      world.iceZones.splice(i, 1);
+      continue;
+    }
+    for (let j = 0; j < world.enemies.length; j++) {
+      const e = world.enemies[j];
+      const rr = z.radius + e.radius;
+      if (distSq(z.x, z.y, e.x, e.y) <= rr * rr) {
+        e.freezeTimer = Math.max(e.freezeTimer, 0.45);
+      }
+    }
+  }
+}
+
 export function updateEnemyProjectiles(world: WorldState, dt: number): void {
   const p = world.player;
   for (let i = world.enemyProjectiles.length - 1; i >= 0; i--) {
@@ -155,6 +174,32 @@ export function updateEnemies(world: WorldState, dt: number): void {
     }
 
     if (e.hp <= 0) {
+      // Tarif: Alev Halkası (Hafif + Kırmızı + Kısa) → yanan düşman ölünce çevresine yanma yayar
+      if (
+        e.burnTimer > 0 &&
+        findActiveRecipe(world.loadout)?.id === 'alev_halkasi'
+      ) {
+        const spreadR = 115;
+        world.explosions.push({
+          x: e.x,
+          y: e.y,
+          radius: spreadR,
+          color: '#ff3b3b',
+          life: 0.22,
+          maxLife: 0.22,
+        });
+        spawnExplosionParticles(world, e.x, e.y, '#ff5c3b', 18, 0.9);
+        for (let k = 0; k < world.enemies.length; k++) {
+          const other = world.enemies[k];
+          if (other === e || other.hp <= 0) continue;
+          const rr = spreadR + other.radius;
+          if (distSq(e.x, e.y, other.x, other.y) <= rr * rr) {
+            other.burnTimer = CONFIG.BURN_DURATION;
+            other.burnDps = Math.max(other.burnDps, e.burnDps || CONFIG.BASE_DAMAGE * 0.25);
+          }
+        }
+      }
+
       const def = ENEMIES[e.typeId];
       const splashColor = e.typeId === 'su_damlasi' ? '#6ad8ff' : def.stroke;
       const count = e.typeId === 'kara_bulut' ? 38 : e.typeId === 'su_damlasi' ? 20 : 14;

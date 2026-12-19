@@ -10,6 +10,7 @@ import {
   SLOT_LABELS,
   SLOT_ORDER,
 } from '../data/parts';
+import { findActiveRecipe } from '../data/recipes';
 import { computeFireworkStats } from '../systems/firework';
 import { formatClock } from '../systems/spawner';
 import type { AnyPartId, InputState, SlotType, WorldState } from '../types';
@@ -35,6 +36,10 @@ function getLaunchButtonRect(): Rect {
   return { x: CONFIG.WIDTH - 290, y: CONFIG.HEIGHT - 92, w: 230, h: 56 };
 }
 
+function getTabRect(slotIdx: 0 | 1): Rect {
+  return { x: 60 + slotIdx * 200, y: 102, w: 188, h: 32 };
+}
+
 function getSlotIds(slot: SlotType): readonly AnyPartId[] {
   if (slot === 'body') return BODY_IDS;
   if (slot === 'powder') return POWDER_IDS;
@@ -43,10 +48,11 @@ function getSlotIds(slot: SlotType): readonly AnyPartId[] {
 }
 
 function getEquippedId(world: WorldState, slot: SlotType): AnyPartId {
-  if (slot === 'body') return world.loadout.body;
-  if (slot === 'powder') return world.loadout.powder;
-  if (slot === 'fuse') return world.loadout.fuse;
-  return world.loadout.color;
+  const active = world.loadouts[world.dualActiveInRun ? world.workbenchSlot : 0];
+  if (slot === 'body') return active.body;
+  if (slot === 'powder') return active.powder;
+  if (slot === 'fuse') return active.fuse;
+  return active.color;
 }
 
 function getInventoryButtons(world: WorldState): InvButton[] {
@@ -81,6 +87,17 @@ export function handleWorkbenchClick(
     return;
   }
 
+  if (world.dualActiveInRun) {
+    if (pointInRect(x, y, getTabRect(0))) {
+      world.workbenchSlot = 0;
+      return;
+    }
+    if (pointInRect(x, y, getTabRect(1))) {
+      world.workbenchSlot = 1;
+      return;
+    }
+  }
+
   const buttons = getInventoryButtons(world);
   for (const btn of buttons) {
     if (pointInRect(x, y, btn.rect)) {
@@ -95,7 +112,9 @@ export function drawWorkbench(
   world: WorldState,
   input: InputState,
 ): void {
-  const stats = computeFireworkStats(world.loadout, world.partLevels);
+  const editedLoadout = world.loadouts[world.dualActiveInRun ? world.workbenchSlot : 0];
+  const stats = computeFireworkStats(editedLoadout, world.partLevels);
+  const activeRecipe = findActiveRecipe(editedLoadout);
 
   ctx.save();
   ctx.fillStyle = 'rgba(5, 7, 18, 0.92)';
@@ -127,11 +146,38 @@ export function drawWorkbench(
     56,
   );
 
-  // SOL: 4 Yuva dikey sıralı
+  // SOL: 4 Yuva dikey sıralı (İkinci Fişek açıksa Fişek A / B sekmeleri)
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(180, 198, 240, 0.75)';
-  ctx.font = 'bold 13px monospace';
-  ctx.fillText('TAKILI FİŞEK (4 YUVA)', 60, 126);
+  if (world.dualActiveInRun) {
+    const labels: [string, string] = ['FİŞEK A', 'FİŞEK B'];
+    for (let s = 0 as 0 | 1; s < 2; s = (s + 1) as 0 | 1) {
+      const r = getTabRect(s);
+      const selected = world.workbenchSlot === s;
+      const hover = pointInRect(input.mouseX, input.mouseY, r);
+      const tabHex = COLOR_PARTS[world.loadouts[s].color].hex;
+      ctx.fillStyle = selected
+        ? 'rgba(34, 42, 78, 0.98)'
+        : hover
+          ? 'rgba(24, 30, 56, 0.92)'
+          : 'rgba(12, 16, 34, 0.85)';
+      ctx.strokeStyle = selected ? tabHex : 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = selected ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(r.x, r.y, r.w, r.h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = selected ? '#ffffff' : 'rgba(200, 214, 255, 0.72)';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText(labels[s], r.x + r.w / 2, r.y + r.h / 2);
+    }
+    ctx.textAlign = 'left';
+  } else {
+    ctx.fillStyle = 'rgba(180, 198, 240, 0.75)';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('TAKILI FİŞEK (4 YUVA)', 60, 126);
+  }
 
   let slotY = 148;
   for (const slot of SLOT_ORDER) {
@@ -254,6 +300,29 @@ export function drawWorkbench(
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 20px monospace';
     ctx.fillText(statItems[i][1], cx, barY + 56);
+  }
+
+  // Aktif tarif parlaması (Bölüm 5.8)
+  if (activeRecipe) {
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.shadowColor = '#ffd27d';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = '#ffe082';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText(
+      `★ AKTİF TARİF: ${activeRecipe.name} — ${activeRecipe.bonusText}`,
+      60,
+      barY - 16,
+    );
+    ctx.restore();
+  }
+
+  if (world.noticeTimer > 0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe082';
+    ctx.font = 'bold 18px monospace';
+    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 56);
   }
 
   // "Gökyüzüne!" butonu

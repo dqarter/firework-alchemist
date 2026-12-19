@@ -58,6 +58,34 @@ export interface FireworkLoadout {
 
 export type PartLevels = Partial<Record<AnyPartId, number>>;
 
+export type RecipeId =
+  | 'buz_yagmuru'
+  | 'tesla_topaci'
+  | 'kaos_kivilcimi'
+  | 'alev_halkasi';
+
+export interface RecipeDef {
+  readonly id: RecipeId;
+  readonly name: string;
+  readonly comboText: string;
+  readonly bonusText: string;
+  readonly matches: (loadout: FireworkLoadout) => boolean;
+}
+
+export interface RunStats {
+  runs: number;
+  wins: number;
+  bestRoom: number;
+}
+
+export interface IceZone {
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+}
+
 export interface FireworkStats {
   body: BodyPartDef;
   powder: PowderPartDef;
@@ -73,6 +101,7 @@ export interface FireworkStats {
   doubleDmgMult: number;
   doubleRadMult: number;
   colorBonus: number;
+  recipeId: RecipeId | null;
 }
 
 export type KitId = 'cirak' | 'topcu' | 'topacci';
@@ -128,6 +157,10 @@ export interface Player {
   heatMax: number;
   coolDelayTimer: number;
   overheatLockTimer: number;
+  heats: [number, number];
+  coolDelays: [number, number];
+  overheatLocks: [number, number];
+  swapCooldown: number;
   wetTimer: number;
 }
 
@@ -413,6 +446,16 @@ export interface WorldState {
   tipsSeen: string[];
   activeTipText: string;
   activeTipTimer: number;
+  dualUnlocked: boolean;
+  dualActiveInRun: boolean;
+  dualJustUnlocked: boolean;
+  discoveredRecipes: RecipeId[];
+  runDiscoveredRecipes: RecipeId[];
+  stats: RunStats;
+  recipeBookOpen: boolean;
+  activeSlot: 0 | 1;
+  workbenchSlot: 0 | 1;
+  loadouts: [FireworkLoadout, FireworkLoadout];
   usedColors: ColorPartId[];
   usedBodies: BodyPartId[];
   menuFireworkTimer: number;
@@ -431,6 +474,7 @@ export interface WorldState {
   enemies: Enemy[];
   enemyProjectiles: EnemyProjectile[];
   rainZones: RainZone[];
+  iceZones: IceZone[];
   boss: BossState | null;
   spawns: SpawnIndicator[];
   pickups: HealPickup[];

@@ -121,35 +121,79 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
     ctx.fillText(`ISLAK (ISI ×2) ${p.wetTimer.toFixed(1)}s`, x, dy + 22);
   }
 
-  // Sol alt: Aktif fişek kartı
-  const cx = 22;
-  const cy = CONFIG.HEIGHT - 74;
-  const cw = 330;
-  const ch = 54;
-  ctx.fillStyle = 'rgba(8, 10, 24, 0.8)';
-  ctx.strokeStyle = stats.color.hex;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(cx, cy, cw, ch, 8);
-  ctx.fill();
-  ctx.stroke();
+  // Sol alt: Aktif fişek kartı (veya İkinci Fişek açıksa yan yana 2 kart + ayrı ısı çubukları)
+  if (world.dualActiveInRun) {
+    const labels: [string, string] = ['A', 'B'];
+    for (let s = 0 as 0 | 1; s < 2; s = (s + 1) as 0 | 1) {
+      const slotStats = computeFireworkStats(world.loadouts[s], world.partLevels);
+      const isAct = world.activeSlot === s;
+      const cx = 22 + s * 224;
+      const cy = CONFIG.HEIGHT - 84;
+      const cw = 212;
+      const ch = 64;
 
-  drawElementSymbol(ctx, stats.color.symbol, cx + 22, cy + 27, 9, stats.color.hex);
+      ctx.fillStyle = isAct ? 'rgba(18, 24, 52, 0.92)' : 'rgba(8, 10, 24, 0.72)';
+      ctx.strokeStyle = isAct ? slotStats.color.hex : 'rgba(255, 255, 255, 0.2)';
+      ctx.lineWidth = isAct ? 2.5 : 1;
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cw, ch, 8);
+      ctx.fill();
+      ctx.stroke();
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 12px monospace';
-  ctx.fillText(
-    `${stats.body.name} ${formatLevelRoman(world.partLevels[stats.body.id] ?? 1)} · ${stats.powder.name} · ${stats.fuse.name} · ${stats.color.name}`,
-    cx + 38,
-    cy + 20,
-  );
-  ctx.fillStyle = 'rgba(210, 224, 255, 0.75)';
-  ctx.font = '11px monospace';
-  ctx.fillText(
-    `Hasar ${Math.round(stats.damage)} · ${stats.fireRate.toFixed(1)}/s · Isı +${stats.heatPerShot}`,
-    cx + 38,
-    cy + 39,
-  );
+      drawElementSymbol(ctx, slotStats.color.symbol, cx + 18, cy + 20, 7, slotStats.color.hex);
+      ctx.fillStyle = isAct ? '#ffffff' : 'rgba(200, 212, 240, 0.65)';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(
+        `[${labels[s]}] ${slotStats.body.name} · ${slotStats.powder.name}`,
+        cx + 32,
+        cy + 20,
+      );
+
+      // Kendi ısı çubuğu
+      const hr = clamp(p.heats[s] / p.heatMax, 0, 1);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.fillRect(cx + 10, cy + 40, cw - 20, 10);
+      ctx.fillStyle =
+        p.overheatLocks[s] > 0
+          ? '#ff2e2e'
+          : `rgb(255, ${Math.round(212 * (1 - hr))}, ${Math.round(71 * (1 - hr))})`;
+      ctx.fillRect(cx + 11, cy + 41, (cw - 22) * hr, 8);
+    }
+    ctx.fillStyle = 'rgba(210, 224, 255, 0.65)';
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('[Q / Tekerlek] Fişek Değiştir', 22, CONFIG.HEIGHT - 94);
+  } else {
+    const cx = 22;
+    const cy = CONFIG.HEIGHT - 74;
+    const cw = 330;
+    const ch = 54;
+    ctx.fillStyle = 'rgba(8, 10, 24, 0.8)';
+    ctx.strokeStyle = stats.color.hex;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(cx, cy, cw, ch, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    drawElementSymbol(ctx, stats.color.symbol, cx + 22, cy + 27, 9, stats.color.hex);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText(
+      `${stats.body.name} ${formatLevelRoman(world.partLevels[stats.body.id] ?? 1)} · ${stats.powder.name} · ${stats.fuse.name} · ${stats.color.name}`,
+      cx + 38,
+      cy + 20,
+    );
+    ctx.fillStyle = 'rgba(210, 224, 255, 0.75)';
+    ctx.font = '11px monospace';
+    ctx.fillText(
+      `Hasar ${Math.round(stats.damage)} · ${stats.fireRate.toFixed(1)}/s · Isı +${stats.heatPerShot}`,
+      cx + 38,
+      cy + 39,
+    );
+  }
 
   // Üst orta: Oyun saati (Boss Faz 3'te 23:59 yanıp söner)
   ctx.textAlign = 'center';
