@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import type { InputState, WorldState } from '../types';
+import { damageBoss } from './boss';
 import {
   applyElementOnHit,
   damageEnemy,
@@ -125,6 +126,12 @@ export function updateProjectiles(world: WorldState, dt: number): void {
           break;
         }
       }
+      if (!exploded && world.boss && world.boss.active) {
+        const rr = b.radius + world.boss.radius;
+        if (distSq(b.x, b.y, world.boss.x, world.boss.y) <= rr * rr) {
+          exploded = true;
+        }
+      }
 
       if (
         !exploded &&
@@ -234,6 +241,12 @@ export function updateProjectiles(world: WorldState, dt: number): void {
               break;
             }
           }
+          if (!hitStop && world.boss && world.boss.active) {
+            const rr = b.radius + world.boss.radius;
+            if (distSq(b.x, b.y, world.boss.x, world.boss.y) <= rr * rr) {
+              hitStop = true;
+            }
+          }
         }
 
         if (hitStop || b.speed <= 18) {
@@ -272,6 +285,12 @@ export function updateProjectiles(world: WorldState, dt: number): void {
             if (distSq(b.x, b.y, e.x, e.y) <= rr * rr) {
               damageEnemy(e, tickDmg, b.x, b.y, false);
               applyElementOnHit(world, e, tickDmg, st.color, st.colorBonus, true);
+            }
+          }
+          if (world.boss && world.boss.active) {
+            const rr = spinRadius + world.boss.radius;
+            if (distSq(b.x, b.y, world.boss.x, world.boss.y) <= rr * rr) {
+              damageBoss(world, tickDmg, st.color, st.colorBonus, true);
             }
           }
         }

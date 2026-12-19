@@ -1,9 +1,13 @@
 import { CONFIG } from './config';
-import { ENEMIES } from './data/enemies';
-import { COLOR_PARTS } from './data/parts';
+import { drawBoss, drawEnemy, drawPlayer, drawRainZones } from './renderEntities';
 import { clamp } from './systems/player';
-import type { Enemy, GiftBox, Player, WorldState } from './types';
-import { drawElementSymbol } from './ui/hud';
+import type { GiftBox, WorldState } from './types';
+
+// Faz 2 "Tutulma" karanlık maskesi için offscreen canvas
+const eclipseCanvas = document.createElement('canvas');
+eclipseCanvas.width = CONFIG.WIDTH;
+eclipseCanvas.height = CONFIG.HEIGHT;
+const eclipseCtx = eclipseCanvas.getContext('2d');
 
 function drawJaggedLine(
   ctx: CanvasRenderingContext2D,
@@ -41,7 +45,6 @@ function drawGiftBox(ctx: CanvasRenderingContext2D, box: GiftBox): void {
   ctx.arc(0, 0, glowR, 0, Math.PI * 2);
   ctx.fill();
 
-  // Kutu gövdesi
   ctx.fillStyle = '#d93848';
   ctx.strokeStyle = '#ffd27d';
   ctx.lineWidth = 2.5;
@@ -50,12 +53,10 @@ function drawGiftBox(ctx: CanvasRenderingContext2D, box: GiftBox): void {
   ctx.fill();
   ctx.stroke();
 
-  // Altın kurdele
   ctx.fillStyle = '#ffd27d';
   ctx.fillRect(-4, -16, 8, 32);
   ctx.fillRect(-18, -4, 36, 8);
 
-  // Üst fiyonk
   ctx.strokeStyle = '#fff0b8';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -66,123 +67,45 @@ function drawGiftBox(ctx: CanvasRenderingContext2D, box: GiftBox): void {
   ctx.restore();
 }
 
-function drawPlayer(
-  ctx: CanvasRenderingContext2D,
-  world: WorldState,
-  p: Player,
-): void {
-  if (p.iframeTimer > 0 && p.dashTimer <= 0 && Math.floor(world.time * 22) % 2 === 0) {
-    return;
+function drawEclipseOverlay(ctx: CanvasRenderingContext2D, world: WorldState): void {
+  if (!eclipseCtx || !world.boss || !world.boss.active || world.boss.phase !== 2) return;
+
+  eclipseCtx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+  eclipseCtx.fillStyle = 'rgba(2, 3, 10, 0.86)';
+  eclipseCtx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+  eclipseCtx.save();
+  eclipseCtx.globalCompositeOperation = 'destination-out';
+
+  const punchLight = (lx: number, ly: number, r: number): void => {
+    const grad = eclipseCtx.createRadialGradient(lx, ly, r * 0.25, lx, ly, r);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    eclipseCtx.fillStyle = grad;
+    eclipseCtx.beginPath();
+    eclipseCtx.arc(lx, ly, r, 0, Math.PI * 2);
+    eclipseCtx.fill();
+  };
+
+  // Oyuncunun çevresinde r=220 görüş alanı
+  punchLight(world.player.x, world.player.y, 220);
+
+  // Boss'un silüeti hafif görünsün
+  punchLight(world.boss.x, world.boss.y, 125);
+
+  // Fişekler ve patlamalar karanlığı geçici aydınlatır
+  for (let i = 0; i < world.projectiles.length; i++) {
+    const b = world.projectiles[i];
+    const py = b.kind === 'mortar' ? b.y - b.z : b.y;
+    punchLight(b.x, py, 95);
+  }
+  for (let i = 0; i < world.explosions.length; i++) {
+    const ex = world.explosions[i];
+    punchLight(ex.x, ex.y, ex.radius * 2.2);
   }
 
-  const activeHex = COLOR_PARTS[world.loadout.color].hex;
-
-  ctx.save();
-  ctx.translate(p.x, p.y);
-
-  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, p.radius * 2.1);
-  glow.addColorStop(0, 'rgba(255, 195, 110, 0.32)');
-  glow.addColorStop(1, 'rgba(255, 195, 110, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(0, 0, p.radius * 2.1, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle =
-    p.overheatLockTimer > 0 ? '#777788' : p.dashTimer > 0 ? '#fff2c2' : '#ffae52';
-  ctx.strokeStyle = '#fff3d6';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.rotate(p.angle);
-  ctx.fillStyle = p.overheatLockTimer > 0 ? '#444655' : activeHex;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(6, -4.5, 16, 9, 3);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.restore();
-
-  if (p.overheatLockTimer > 0) {
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillStyle = '#ff6b6b';
-    ctx.fillText(`SOĞUYOR ${p.overheatLockTimer.toFixed(1)}s`, p.x, p.y - p.radius - 12);
-    ctx.restore();
-  }
-}
-
-function drawGolgecik(
-  ctx: CanvasRenderingContext2D,
-  world: WorldState,
-  e: Enemy,
-): void {
-  const def = ENEMIES[e.typeId];
-  ctx.save();
-  ctx.translate(e.x, e.y);
-
-  const segments = 12;
-  ctx.beginPath();
-  for (let i = 0; i <= segments; i++) {
-    const a = (i / segments) * Math.PI * 2;
-    const wobble = Math.sin(world.time * 12 + e.wobblePhase + i * 2.1) * 2.2;
-    const r = e.radius + wobble;
-    const px = Math.cos(a) * r;
-    const py = Math.sin(a) * r;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-
-  if (e.hitFlash > 0) {
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#ffffff';
-  } else {
-    ctx.fillStyle = e.freezeTimer > 0 ? '#1b3556' : def.color;
-    ctx.strokeStyle = e.freezeTimer > 0 ? '#6ad8ff' : def.stroke;
-  }
-  ctx.lineWidth = 2;
-  ctx.fill();
-  ctx.stroke();
-
-  if (e.hitFlash <= 0) {
-    const look = Math.atan2(world.player.y - e.y, world.player.x - e.x);
-    const ex = Math.cos(look) * 4;
-    const ey = Math.sin(look) * 4;
-    const px = -Math.sin(look) * 4;
-    const py = Math.cos(look) * 4;
-    ctx.fillStyle = def.eyeColor;
-    ctx.beginPath();
-    ctx.arc(ex + px, ey + py, 2.2, 0, Math.PI * 2);
-    ctx.arc(ex - px, ey - py, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  let iconOffset = 0;
-  if (e.burnTimer > 0) {
-    drawElementSymbol(ctx, 'flame', -6 + iconOffset, -e.radius - 18, 5.5, '#ff5c3b');
-    iconOffset += 12;
-  }
-  if (e.freezeTimer > 0) {
-    drawElementSymbol(ctx, 'snow', -6 + iconOffset, -e.radius - 18, 5.5, '#3bc8ff');
-  }
-
-  if (e.hp < e.maxHp) {
-    const bw = 28;
-    const bh = 4;
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(-bw / 2, -e.radius - 10, bw, bh);
-    ctx.fillStyle = '#ff4d6d';
-    ctx.fillRect(-bw / 2, -e.radius - 10, bw * clamp(e.hp / e.maxHp, 0, 1), bh);
-  }
-
-  ctx.restore();
+  eclipseCtx.restore();
+  ctx.drawImage(eclipseCanvas, 0, 0);
 }
 
 export function renderBackdrop(ctx: CanvasRenderingContext2D, world: WorldState): void {
@@ -225,6 +148,7 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
   }
 
   renderBackdrop(ctx, world);
+  drawRainZones(ctx, world.rainZones, world.time);
 
   // Doğum uyarı halkaları
   for (let i = 0; i < world.spawns.length; i++) {
@@ -311,8 +235,24 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
   }
   ctx.restore();
 
+  // Boss & Düşmanlar (normal mod)
+  if (world.boss && world.boss.active) {
+    drawBoss(ctx, world, world.boss);
+  }
   for (let i = 0; i < world.enemies.length; i++) {
-    drawGolgecik(ctx, world, world.enemies[i]);
+    drawEnemy(ctx, world, world.enemies[i]);
+  }
+
+  // Düşman mermileri (rüzgâr topları & boss mermileri)
+  for (let i = 0; i < world.enemyProjectiles.length; i++) {
+    const ep = world.enemyProjectiles[i];
+    ctx.fillStyle = ep.color;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   for (let i = 0; i < world.dashGhosts.length; i++) {
@@ -422,5 +362,9 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
   }
 
   ctx.restore();
+
+  // Faz 2 "Tutulma" karanlık katmanı
+  drawEclipseOverlay(ctx, world);
+
   ctx.restore();
 }

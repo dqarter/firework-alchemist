@@ -118,10 +118,11 @@ export function drawWorkbench(
 
   // Sağ üst: Sıradaki oda ve saat
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#ffd27d';
+  ctx.fillStyle = world.roomIndex > 5 ? '#ff7b9c' : '#ffd27d';
   ctx.font = 'bold 18px monospace';
+  const nextLabel = world.roomIndex > 5 ? 'BOSS: EBEDİ GECE' : `ODA ${world.roomIndex}/5`;
   ctx.fillText(
-    `SIRADAKİ: ODA ${world.roomIndex}/5  ·  ${formatClock(world.clockMinutes)}`,
+    `SIRADAKİ: ${nextLabel}  ·  ${formatClock(world.clockMinutes)}`,
     CONFIG.WIDTH - 60,
     56,
   );

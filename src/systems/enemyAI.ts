@@ -5,7 +5,7 @@ import { addParticle, spawnExplosionParticles } from './particles';
 import { clamp, damagePlayer, distSq } from './player';
 
 export function queueEdgeSpawn(world: WorldState, typeId: EnemyTypeId): void {
-  const margin = 36;
+  const margin = 42;
   const side = Math.floor(Math.random() * 4);
   let x = margin;
   let y = margin;
@@ -59,7 +59,67 @@ export function spawnEnemy(
     burnDps: 0,
     burnFxTimer: 0,
     freezeTimer: 0,
+    attackTimer: typeId === 'ruzgar_ruhu' ? 1.4 + Math.random() * 0.8 : 3.2,
+    summonTimer: 16.0,
+    strafeDir: Math.random() < 0.5 ? -1 : 1,
   });
+}
+
+export function updateRainZones(world: WorldState, dt: number): void {
+  const p = world.player;
+  for (let i = world.rainZones.length - 1; i >= 0; i--) {
+    const z = world.rainZones[i];
+    z.life -= dt;
+    if (z.life <= 0) {
+      world.rainZones.splice(i, 1);
+      continue;
+    }
+    const rr = z.radius + p.radius * 0.5;
+    if (distSq(z.x, z.y, p.x, p.y) <= rr * rr) {
+      p.wetTimer = Math.max(p.wetTimer, 0.45);
+    }
+  }
+}
+
+export function updateEnemyProjectiles(world: WorldState, dt: number): void {
+  const p = world.player;
+  for (let i = world.enemyProjectiles.length - 1; i >= 0; i--) {
+    const ep = world.enemyProjectiles[i];
+    ep.x += ep.vx * dt;
+    ep.y += ep.vy * dt;
+
+    if (
+      ep.x < -30 ||
+      ep.x > CONFIG.WIDTH + 30 ||
+      ep.y < -30 ||
+      ep.y > CONFIG.HEIGHT + 30
+    ) {
+      world.enemyProjectiles.splice(i, 1);
+      continue;
+    }
+
+    const rr = ep.radius + p.radius;
+    if (distSq(ep.x, ep.y, p.x, p.y) <= rr * rr) {
+      if (p.dashTimer <= 0) {
+        if (ep.knockback > 0) {
+          const spd = Math.hypot(ep.vx, ep.vy) || 1;
+          p.x = clamp(
+            p.x + (ep.vx / spd) * ep.knockback,
+            p.radius,
+            CONFIG.WIDTH - p.radius,
+          );
+          p.y = clamp(
+            p.y + (ep.vy / spd) * ep.knockback,
+            p.radius,
+            CONFIG.HEIGHT - p.radius,
+          );
+        }
+        damagePlayer(world, ep.damage, false);
+        spawnExplosionParticles(world, ep.x, ep.y, ep.color, 8, 0.55);
+        world.enemyProjectiles.splice(i, 1);
+      }
+    }
+  }
 }
 
 export function updateEnemies(world: WorldState, dt: number): void {
@@ -96,7 +156,9 @@ export function updateEnemies(world: WorldState, dt: number): void {
 
     if (e.hp <= 0) {
       const def = ENEMIES[e.typeId];
-      spawnExplosionParticles(world, e.x, e.y, def.stroke, 14, 0.75);
+      const splashColor = e.typeId === 'su_damlasi' ? '#6ad8ff' : def.stroke;
+      const count = e.typeId === 'kara_bulut' ? 38 : e.typeId === 'su_damlasi' ? 20 : 14;
+      spawnExplosionParticles(world, e.x, e.y, splashColor, count, e.typeId === 'kara_bulut' ? 1.2 : 0.75);
       if (Math.random() < CONFIG.HEAL_DROP_CHANCE) {
         world.pickups.push({
           x: e.x,
@@ -115,9 +177,73 @@ export function updateEnemies(world: WorldState, dt: number): void {
     const moveSpeed = e.speed * (e.freezeTimer > 0 ? CONFIG.FREEZE_SPEED_MULT : 1);
     const dx = p.x - e.x;
     const dy = p.y - e.y;
-    const len = Math.hypot(dx, dy) || 1;
-    e.vx = (dx / len) * moveSpeed;
-    e.vy = (dy / len) * moveSpeed;
+    const dist = Math.hypot(dx, dy) || 1;
+    const nx = dx / dist;
+    const ny = dy / dist;
+
+    if (e.typeId === 'ruzgar_ruhu') {
+      // ~300 px uzakta durmaya çalışır, 2 sn'de bir rüzgâr topu atar
+      if (dist < 260) {
+        e.vx = -nx * moveSpeed;
+        e.vy = -ny * moveSpeed;
+      } else if (dist > 340) {
+        e.vx = nx * moveSpeed;
+        e.vy = ny * moveSpeed;
+      } else {
+        e.vx = -ny * moveSpeed * 0.65 * e.strafeDir;
+        e.vy = nx * moveSpeed * 0.65 * e.strafeDir;
+      }
+
+      e.attackTimer -= dt;
+      if (e.attackTimer <= 0) {
+        e.attackTimer = 2.0;
+        const speed = 240;
+        world.enemyProjectiles.push({
+          x: e.x + nx * (e.radius + 4),
+          y: e.y + ny * (e.radius + 4),
+          vx: nx * speed,
+          vy: ny * speed,
+          radius: 9,
+          damage: 8,
+          knockback: 80,
+          color: '#dce8ff',
+        });
+      }
+    } else if (e.typeId === 'kara_bulut') {
+      // Arenada yavaşça dolaşır; 4 sn'de bir yağmur alanı (r=110, 3 sn), 30 sn'de bir 4 Gölgecik
+      const sway = Math.sin(world.time * 0.9 + e.wobblePhase);
+      e.vx = (nx * 0.7 - ny * sway * 0.5) * moveSpeed;
+      e.vy = (ny * 0.7 + nx * sway * 0.5) * moveSpeed;
+
+      e.attackTimer -= dt;
+      if (e.attackTimer <= 0) {
+        e.attackTimer = 4.0;
+        world.rainZones.push({
+          x: p.x,
+          y: p.y,
+          radius: 110,
+          life: 3.0,
+          maxLife: 3.0,
+        });
+      }
+
+      e.summonTimer -= dt;
+      if (e.summonTimer <= 0) {
+        e.summonTimer = 30.0;
+        for (let k = 0; k < 4; k++) {
+          queueEdgeSpawn(world, 'golgecik');
+        }
+      }
+    } else {
+      // Gölgecik & Su Damlası: oyuncuya doğru yaklaşır
+      e.vx = nx * moveSpeed;
+      e.vy = ny * moveSpeed;
+
+      // Su Damlası 70 px içine girerse oyuncu "Islak" olur (2 sn, ısı x2)
+      if (e.typeId === 'su_damlasi' && dist <= 70) {
+        p.wetTimer = Math.max(p.wetTimer, 2.0);
+      }
+    }
 
     e.x += (e.vx + e.kbx) * dt;
     e.y += (e.vy + e.kby) * dt;
@@ -154,6 +280,7 @@ export function updateEnemies(world: WorldState, dt: number): void {
   // Oyuncu temas hasarı
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
+    if (e.contactDamage <= 0) continue;
     const rr = e.radius + p.radius;
     if (distSq(e.x, e.y, p.x, p.y) <= rr * rr) {
       damagePlayer(world, e.contactDamage, false);

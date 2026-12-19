@@ -254,14 +254,14 @@ export function drawEndScreen(
 
   ctx.fillStyle = isVictory ? '#ffd27d' : '#ff5768';
   ctx.font = 'bold 54px monospace';
-  ctx.fillText(isVictory ? '5 ODA TEMİZLENDİ!' : 'KARANLIK KAZANDI', CONFIG.WIDTH / 2, 180);
+  ctx.fillText(isVictory ? 'EBEDİ GECE YENİLDİ!' : 'KARANLIK KAZANDI', CONFIG.WIDTH / 2, 180);
 
   ctx.fillStyle = 'rgba(220, 232, 255, 0.86)';
   ctx.font = '18px monospace';
   ctx.fillText(
     isVictory
-      ? `Saat ${formatClock(world.clockMinutes)} — Aşama 4'te Ebedi Gece Boss'u eklenecek!`
-      : `Ulaşılan Oda: ${world.roomIndex}/5  ·  Saat: ${formatClock(world.clockMinutes)}`,
+      ? `Saat ${formatClock(world.clockMinutes)} — Yeni yıl başladı! Mutlu Yıllar!`
+      : `Ulaşılan Oda: ${world.roomIndex > 5 ? 'BOSS' : `${world.roomIndex}/5`}  ·  Saat: ${formatClock(world.clockMinutes)}`,
     CONFIG.WIDTH / 2,
     248,
   );

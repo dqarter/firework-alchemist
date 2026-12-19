@@ -85,7 +85,7 @@ export interface KitDef {
   readonly loadout: FireworkLoadout;
 }
 
-export type EnemyTypeId = 'golgecik';
+export type EnemyTypeId = 'golgecik' | 'su_damlasi' | 'ruzgar_ruhu' | 'kara_bulut';
 
 export interface EnemyDef {
   readonly id: EnemyTypeId;
@@ -150,6 +150,51 @@ export interface Enemy {
   burnDps: number;
   burnFxTimer: number;
   freezeTimer: number;
+  attackTimer: number;
+  summonTimer: number;
+  strafeDir: number;
+}
+
+export interface RainZone {
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+}
+
+export interface BossStar {
+  ox: number;
+  oy: number;
+  r: number;
+  phase: number;
+}
+
+export interface BossState {
+  active: boolean;
+  x: number;
+  y: number;
+  radius: number;
+  hp: number;
+  maxHp: number;
+  phase: 1 | 2 | 3;
+  phaseInvulnTimer: number;
+  phaseBannerText: string;
+  phaseBannerTimer: number;
+  hitFlash: number;
+  driftPhase: number;
+  attackTimer: number;
+  summonTimer: number;
+  spiralActiveTimer: number;
+  spiralShotTimer: number;
+  spiralAngle: number;
+  weakness: ColorPartId;
+  weaknessTimer: number;
+  burnTimer: number;
+  burnDps: number;
+  burnFxTimer: number;
+  freezeTimer: number;
+  stars: BossStar[];
 }
 
 export interface RoketProjectile {
@@ -361,6 +406,8 @@ export interface WorldState {
   lightningBolts: LightningBolt[];
   enemies: Enemy[];
   enemyProjectiles: EnemyProjectile[];
+  rainZones: RainZone[];
+  boss: BossState | null;
   spawns: SpawnIndicator[];
   pickups: HealPickup[];
   particles: Particle[];

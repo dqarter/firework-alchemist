@@ -114,6 +114,13 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
   ctx.font = '11px monospace';
   ctx.fillText(dashReady ? 'ATILMA [BOŞLUK]' : 'ATILMA...', x + 128, dy + 4);
 
+  // Islak durumu göstergesi
+  if (p.wetTimer > 0) {
+    ctx.fillStyle = '#5ce1ff';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText(`ISLAK (ISI ×2) ${p.wetTimer.toFixed(1)}s`, x, dy + 22);
+  }
+
   // Sol alt: Aktif fişek kartı
   const cx = 22;
   const cy = CONFIG.HEIGHT - 74;
@@ -144,22 +151,55 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
     cy + 39,
   );
 
-  // Üst orta: Oyun saati
+  // Üst orta: Oyun saati (Boss Faz 3'te 23:59 yanıp söner)
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffffff';
+  const isPhase3 = Boolean(world.boss && world.boss.active && world.boss.phase === 3);
+  const clockBlink = isPhase3 && Math.floor(world.time * 4) % 2 === 0;
+  ctx.fillStyle = isPhase3 ? (clockBlink ? '#ff4d5a' : '#ffd27d') : '#ffffff';
   ctx.font = 'bold 22px monospace';
-  ctx.fillText(formatClock(world.clockMinutes), CONFIG.WIDTH / 2, 28);
+  ctx.fillText(formatClock(world.clockMinutes), CONFIG.WIDTH / 2, 26);
+
+  // Boss can çubuğu ve faz yazısı
+  if (world.boss && world.boss.active) {
+    const bw = 460;
+    const bh = 16;
+    const bx = CONFIG.WIDTH / 2 - bw / 2;
+    const by = 46;
+    ctx.fillStyle = 'rgba(8, 10, 24, 0.85)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeRect(bx, by, bw, bh);
+
+    const br = clamp(world.boss.hp / world.boss.maxHp, 0, 1);
+    ctx.fillStyle = world.boss.phase === 3 ? '#ff4d6d' : '#9b5cff';
+    ctx.fillRect(bx + 2, by + 2, (bw - 4) * br, bh - 4);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(
+      `EBEDİ GECE  ${Math.ceil(world.boss.hp)} / ${world.boss.maxHp}  (FAZ ${world.boss.phase})`,
+      CONFIG.WIDTH / 2,
+      by + bh / 2 + 0.5,
+    );
+
+    if (world.boss.phaseBannerTimer > 0) {
+      ctx.fillStyle = '#ffd27d';
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText(world.boss.phaseBannerText, CONFIG.WIDTH / 2, 108);
+    }
+  }
 
   // Sağ üst: Oda ve dalga
   const totalWaves = getRoomWaveCount(world.roomIndex);
   ctx.textAlign = 'right';
   ctx.font = 'bold 15px monospace';
   ctx.fillStyle = '#e6ecff';
-  ctx.fillText(
-    `ODA ${world.roomIndex}/${ROOMS.length} · DALGA ${world.spawner.waveIndex + 1}/${totalWaves}`,
-    CONFIG.WIDTH - 22,
-    24,
-  );
+  const roomHeader =
+    world.boss && world.boss.active
+      ? 'BOSS: EBEDİ GECE'
+      : `ODA ${world.roomIndex}/${ROOMS.length} · DALGA ${world.spawner.waveIndex + 1}/${totalWaves}`;
+  ctx.fillText(roomHeader, CONFIG.WIDTH - 22, 24);
   ctx.font = '12px monospace';
   ctx.fillStyle = 'rgba(210, 224, 255, 0.65)';
   ctx.fillText('[ESC] Duraklat', CONFIG.WIDTH - 22, 44);

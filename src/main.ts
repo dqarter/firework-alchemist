@@ -11,9 +11,15 @@ import {
   toggleSound,
   updateGiftBox,
 } from './state';
+import { updateBoss } from './systems/boss';
 import { resizeCanvas, updateCamera } from './systems/camera';
 import { updateDelayedExplosions } from './systems/combat';
-import { updateEnemies } from './systems/enemyAI';
+import {
+  spawnEnemy,
+  updateEnemies,
+  updateEnemyProjectiles,
+  updateRainZones,
+} from './systems/enemyAI';
 import { updateHeat } from './systems/firework';
 import { bindInput, createInput } from './systems/input';
 import { updateParticles } from './systems/particles';
@@ -134,10 +140,25 @@ function update(dt: number): void {
       fireWeapon(world, input);
     }
 
-    updateRoomSpawner(world, dt, () => {
-      spawnGuaranteedGiftBox(world);
-    });
-    updateGiftBox(world, dt);
+    if (world.boss && world.boss.active) {
+      // Boss odasında da uyarı halkalarından gelen düşmanlar doğsun
+      for (let i = world.spawns.length - 1; i >= 0; i--) {
+        world.spawns[i].timer -= dt;
+        if (world.spawns[i].timer <= 0) {
+          const sp = world.spawns[i];
+          world.spawns.splice(i, 1);
+          spawnEnemy(world, sp.typeId, sp.x, sp.y);
+        }
+      }
+      updateBoss(world, dt);
+    } else {
+      updateRoomSpawner(world, dt, () => {
+        spawnGuaranteedGiftBox(world);
+      });
+      updateGiftBox(world, dt);
+    }
+    updateRainZones(world, dt);
+    updateEnemyProjectiles(world, dt);
     updateDelayedExplosions(world, dt);
     updateProjectiles(world, dt);
     updateEnemies(world, dt);

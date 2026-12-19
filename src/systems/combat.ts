@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import type { ColorPartDef, Enemy, FireworkStats, WorldState } from '../types';
+import { damageBoss } from './boss';
 import { addShake } from './camera';
 import { spawnExplosionParticles } from './particles';
 import { clamp, damagePlayer, distSq } from './player';
@@ -140,6 +141,14 @@ export function triggerExplosion(world: WorldState, opts: ExplosionOptions): voi
     if (distSq(x, y, e.x, e.y) <= hitDist * hitDist) {
       damageEnemy(e, damage, x, y);
       applyElementOnHit(world, e, damage, colorPart, colorBonus, true);
+    }
+  }
+
+  // Boss'a patlama hasarı
+  if (world.boss && world.boss.active) {
+    const bossHitDist = radius + world.boss.radius;
+    if (distSq(x, y, world.boss.x, world.boss.y) <= bossHitDist * bossHitDist) {
+      damageBoss(world, damage, colorPart, colorBonus, true);
     }
   }
 

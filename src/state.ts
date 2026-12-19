@@ -9,6 +9,7 @@ import {
 } from './data/parts';
 import { ROOMS } from './data/rooms';
 import { loadLastKit, loadSoundEnabled, saveLastKit, saveSoundEnabled } from './storage';
+import { createBoss } from './systems/boss';
 import { createCamera } from './systems/camera';
 import { spawnExplosionParticles } from './systems/particles';
 import { createPlayer, distSq } from './systems/player';
@@ -76,6 +77,8 @@ export function createInitialWorld(): WorldState {
     lightningBolts: [],
     enemies: [],
     enemyProjectiles: [],
+    rainZones: [],
+    boss: null,
     spawns: [],
     pickups: [],
     particles: [],
@@ -92,6 +95,8 @@ export function clearArenaEntities(world: WorldState): void {
   world.lightningBolts.length = 0;
   world.enemies.length = 0;
   world.enemyProjectiles.length = 0;
+  world.rainZones.length = 0;
+  world.boss = null;
   world.spawns.length = 0;
   world.pickups.length = 0;
   world.dashGhosts.length = 0;
@@ -134,7 +139,7 @@ export function startRunWithKit(world: WorldState, kitId: KitId): void {
 export function launchCurrentRoom(world: WorldState): void {
   clearArenaEntities(world);
   world.player.x = CONFIG.WIDTH / 2;
-  world.player.y = CONFIG.HEIGHT / 2;
+  world.player.y = world.roomIndex > ROOMS.length ? CONFIG.HEIGHT - 140 : CONFIG.HEIGHT / 2;
   world.player.vx = 0;
   world.player.vy = 0;
   world.player.heat = 0;
@@ -144,7 +149,13 @@ export function launchCurrentRoom(world: WorldState): void {
   world.player.iframeTimer = 0.5;
   world.player.wetTimer = 0;
 
-  startRoomWaves(world, world.roomIndex);
+  if (world.roomIndex > ROOMS.length) {
+    // BOSS: Ebedi Gece
+    world.spawner = createSpawnerState();
+    world.boss = createBoss();
+  } else {
+    startRoomWaves(world, world.roomIndex);
+  }
   world.mode = 'ROOM';
 }
 
@@ -333,14 +344,9 @@ export function applyRewardCard(world: WorldState, card: RewardCard): void {
 
   world.rewardChoices = [];
 
-  // Son oda bittiyse Aşama 3'te Zafer ekranına geç (Aşama 4'te Boss eklenecek)
-  if (world.roomIndex >= ROOMS.length) {
-    world.clockMinutes = 60;
-    world.mode = 'VICTORY';
-  } else {
-    world.roomIndex += 1;
-    world.mode = 'WORKBENCH';
-  }
+  // Oda 5 sonrası Boss (roomIndex = 6) öncesi Tezgâh açılır
+  world.roomIndex += 1;
+  world.mode = 'WORKBENCH';
 }
 
 export function toggleSound(world: WorldState): void {
