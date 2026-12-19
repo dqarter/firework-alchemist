@@ -599,18 +599,58 @@ export function drawBoss(
   ctx.save();
   ctx.translate(boss.x, boss.y + hover);
 
-  // Dışta dönen altın kırık Gece Yarısı Saat Halkası
+  // Etrafta dönen 4 karanlık yılbaşı kömür/hediye uydusu (faz arttıkça hızlanır)
+  const orbitSpeed = 0.8 + boss.phase * 0.55;
+  for (let k = 0; k < 4; k++) {
+    const a = world.time * orbitSpeed + (k * Math.PI) / 2;
+    const ox = Math.cos(a) * (boss.radius + 34);
+    const oy = Math.sin(a) * (boss.radius + 34) * 0.72;
+    ctx.fillStyle = '#241438';
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(ox - 10, oy - 10, 20, 20, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ff4d6d';
+    ctx.fillRect(ox - 2, oy - 10, 4, 20);
+    ctx.fillRect(ox - 10, oy - 2, 20, 4);
+  }
+
+  // Tepede kırık dev altın Yılbaşı Çanı & buz tacı
+  ctx.save();
+  ctx.fillStyle = '#c9933b';
+  ctx.strokeStyle = '#ffe8a3';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-26, -boss.radius + 4);
+  ctx.quadraticCurveTo(-22, -boss.radius - 30, 0, -boss.radius - 34);
+  ctx.quadraticCurveTo(22, -boss.radius - 30, 26, -boss.radius + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Çan çatlağı
+  ctx.strokeStyle = '#1b0d2e';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(4, -boss.radius - 28);
+  ctx.lineTo(-4, -boss.radius - 14);
+  ctx.lineTo(5, -boss.radius - 4);
+  ctx.stroke();
+  ctx.restore();
+
+  // Dışta dönen altın Gece Yarısı Saat Halkası
   ctx.save();
   ctx.rotate(world.time * 0.25);
-  ctx.strokeStyle = 'rgba(255, 210, 125, 0.42)';
-  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = 'rgba(255, 210, 125, 0.55)';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.arc(0, 0, boss.radius + 11, 0, Math.PI * 2);
   ctx.stroke();
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI * 2) / 12;
     ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * (boss.radius + 4), Math.sin(a) * (boss.radius + 4));
+    ctx.moveTo(Math.cos(a) * (boss.radius + 3), Math.sin(a) * (boss.radius + 3));
     ctx.lineTo(Math.cos(a) * (boss.radius + 13), Math.sin(a) * (boss.radius + 13));
     ctx.stroke();
   }
@@ -642,8 +682,8 @@ export function drawBoss(
   for (let i = 0; i <= segs; i++) {
     const a = (i / segs) * Math.PI * 2;
     const wave =
-      Math.sin(world.time * 5 + a * 6) * 5 +
-      Math.cos(world.time * 3.2 - a * 4) * 3;
+      Math.sin(world.time * 5 + a * 6) * 4 +
+      Math.cos(world.time * 3.2 - a * 4) * 2.5;
     const r = boss.radius + wave;
     if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
     else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
@@ -655,13 +695,13 @@ export function drawBoss(
     ? '#ffffff'
     : boss.phaseInvulnTimer > 0
       ? '#241842'
-      : '#070614';
+      : '#09071a';
   ctx.strokeStyle = flash
     ? '#ffffff'
     : boss.phase === 3
       ? COLOR_PARTS[boss.weakness].hex
-      : '#7c4dff';
-  ctx.lineWidth = 3.5;
+      : '#ffd27d';
+  ctx.lineWidth = 4;
   ctx.fill();
   ctx.stroke();
 
@@ -675,15 +715,38 @@ export function drawBoss(
       ctx.fill();
     }
 
-    ctx.strokeStyle = 'rgba(255, 210, 125, 0.42)';
-    ctx.lineWidth = 3;
+    // 23:59'da takılı kalıp titreyen dev kırmızı-altın saat kolları!
+    const jitter = Math.sin(world.time * (boss.phase === 3 ? 28 : 10)) * (boss.phase === 3 ? 0.08 : 0.03);
+    ctx.save();
+    ctx.rotate(jitter);
+    ctx.strokeStyle = '#ff4d6d';
+    ctx.lineWidth = 4.5;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(-8, -54);
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-18, -32);
+    ctx.lineTo(-10, -64);
     ctx.stroke();
+
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-24, -40);
+    ctx.stroke();
+    ctx.restore();
+
+    // Kızgın parlayan gece yarısı gözleri
+    ctx.fillStyle = boss.phase === 3 ? '#ff4d6d' : '#ffe082';
+    ctx.beginPath();
+    ctx.ellipse(-24, 16, 9, 5, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(24, 16, 9, 5, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Altın merkez çivisi
+    ctx.fillStyle = '#ffe8a3';
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   ctx.restore();

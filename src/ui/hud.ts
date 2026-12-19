@@ -252,7 +252,7 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 11px monospace';
     ctx.fillText(
-      `EBEDİ GECE  ${Math.ceil(world.boss.hp)} / ${world.boss.maxHp}  (FAZ ${world.boss.phase})`,
+      `ZAMAN HIRSIZI: 23:59  ·  ${Math.ceil(world.boss.hp)} / ${world.boss.maxHp}  (FAZ ${world.boss.phase})`,
       CONFIG.WIDTH / 2,
       by + bh / 2 + 0.5,
     );

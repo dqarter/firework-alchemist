@@ -373,6 +373,133 @@ export function drawCandyCane(
   ctx.restore();
 }
 
+export function drawIceCrystalPillar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  time: number,
+): void {
+  ctx.save();
+  ctx.fillStyle = 'rgba(2, 6, 18, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 6 * scale, 26 * scale, 9 * scale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const glow = ctx.createRadialGradient(x, y - 28 * scale, 4, x, y - 28 * scale, 68 * scale);
+  glow.addColorStop(0, 'rgba(92, 225, 255, 0.28)');
+  glow.addColorStop(1, 'rgba(92, 225, 255, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y - 28 * scale, 68 * scale, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Ana buz kristali (3 sivri prizma)
+  const prisms: [number, number, number, string][] = [
+    [-14, 24, 9, '#3996c9'],
+    [13, 28, 9, '#4db5e8'],
+    [0, 48, 13, '#7ce0ff'],
+  ];
+  for (const [ox, h, w, col] of prisms) {
+    ctx.fillStyle = col;
+    ctx.strokeStyle = '#d9f7ff';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(ox, -h);
+    ctx.lineTo(ox + w, -h * 0.25);
+    ctx.lineTo(ox + w * 0.7, 4);
+    ctx.lineTo(ox - w * 0.7, 4);
+    ctx.lineTo(ox - w, -h * 0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Parıltı noktası
+  ctx.fillStyle = '#ffffff';
+  ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 4 + x);
+  ctx.beginPath();
+  ctx.arc(0, -34, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawChimney(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number,
+): void {
+  ctx.save();
+  ctx.fillStyle = 'rgba(2, 3, 12, 0.5)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 10, 34, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(x, y);
+  // Kırmızı tuğla 3D baca gövdesi
+  ctx.fillStyle = '#5c2626';
+  ctx.strokeStyle = '#9e4c45';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-22, -32, 44, 38, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Üst baca ağzı + kar kenarı
+  ctx.fillStyle = '#3a1717';
+  ctx.fillRect(-26, -38, 52, 9);
+  ctx.fillStyle = '#dceeff';
+  ctx.fillRect(-26, -40, 52, 4);
+
+  // Yükselen sıcak yılbaşı baca dumanı
+  for (let i = 0; i < 4; i++) {
+    const p = ((time * 0.45 + i * 0.25) % 1);
+    const sx = Math.sin(time * 2 + i * 3) * 10 + p * 22;
+    const sy = -42 - p * 48;
+    ctx.fillStyle = `rgba(210, 222, 245, ${((1 - p) * 0.28).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 8 + p * 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function drawClockGear(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  angle: number,
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.strokeStyle = 'rgba(255, 210, 125, 0.22)';
+  ctx.fillStyle = 'rgba(255, 200, 100, 0.06)';
+  ctx.lineWidth = 2.5;
+
+  const teeth = 12;
+  ctx.beginPath();
+  for (let i = 0; i < teeth * 2; i++) {
+    const a = (i * Math.PI) / teeth;
+    const r = i % 2 === 0 ? radius : radius * 0.85;
+    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.42, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawStoneWallWithWreaths(
   ctx: CanvasRenderingContext2D,
   time: number,

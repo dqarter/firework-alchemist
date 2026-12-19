@@ -3,8 +3,11 @@ import { getArenaTheme } from './data/arenas';
 import {
   drawBrazier,
   drawCandyCane,
+  drawChimney,
+  drawClockGear,
   drawDetailedSnowman,
   drawGrandPine,
+  drawIceCrystalPillar,
   drawStoneWallWithWreaths,
   drawVictorianLantern,
 } from './renderProps';
@@ -91,45 +94,94 @@ export function drawArenaWorld(
     drawFestoonRow(ctx, H - 24, -36, world.time + 1.5);
   }
 
-  // 3. Zengin Yeni Yıl Harita Objeleri: Dev Süslü Çamlar, Kardan Adamlar, Ateş Çukurları, Fenerler, Şeker Bastonları
-  const pines: [number, number, number][] = [
-    [110, 185, 1.15],
-    [W - 110, 185, 1.15],
-    [115, H - 55, 1.2],
-    [W - 115, H - 55, 1.2],
-    [105, H / 2, 1.05],
-    [W - 105, H / 2, 1.05],
-  ];
-  for (let i = 0; i < pines.length; i++) {
-    const [px, py, sc] = pines[i];
-    drawGrandPine(ctx, px, py, sc, world.time, i * 3 + world.roomIndex);
-  }
-
-  if (world.roomIndex <= 5) {
-    // İki yanda sıcak yanan yılbaşı ateş çukurları (karı eriten!)
+  // 3. Her odaya ÖZGÜN Yeni Yıl alt-tema dekorları (map geçişi net hissedilsin!)
+  if (world.roomIndex === 1) {
+    // ODA 1: Karlı Yılbaşı Meydanı — Dev çam ağaçları, kardan adamlar, ateş çukurları & fenerler
+    drawGrandPine(ctx, 110, 190, 1.2, world.time, 1);
+    drawGrandPine(ctx, W - 110, 190, 1.2, world.time, 2);
+    drawGrandPine(ctx, 115, H - 55, 1.25, world.time, 3);
+    drawGrandPine(ctx, W - 115, H - 55, 1.25, world.time, 4);
     drawBrazier(ctx, W / 2 - 360, H / 2, world.time);
     drawBrazier(ctx, W / 2 + 360, H / 2, world.time + 1.3);
-
-    // Detaylı 3 katmanlı kardan adamlar ve hediye yığınları
-    drawDetailedSnowman(ctx, 225, 225, world.time);
-    drawDetailedSnowman(ctx, W - 225, H - 115, world.time + 2);
+    drawDetailedSnowman(ctx, 230, 235, world.time);
+    drawDetailedSnowman(ctx, W - 230, H - 115, world.time + 2);
     drawGiftPile(ctx, 190, H - 72);
     drawGiftPile(ctx, W - 200, 200);
-
-    // Üst kapı bölgesinin iki yanında dev şeker bastonları
-    drawCandyCane(ctx, W / 2 - 330, 118, 1);
-    drawCandyCane(ctx, W / 2 + 330, 118, -1);
-  }
-
-  // Viktorya tarzı karlı sokak fenerleri
-  const lanterns: [number, number][] = [
-    [360, 145],
-    [W - 360, 145],
-    [360, H - 90],
-    [W - 360, H - 90],
-  ];
-  for (const [lx, ly] of lanterns) {
-    drawVictorianLantern(ctx, lx, ly, world.time);
+    drawVictorianLantern(ctx, 360, 145, world.time);
+    drawVictorianLantern(ctx, W - 360, 145, world.time);
+  } else if (world.roomIndex === 2) {
+    // ODA 2: Donmuş Buz Pisti — Parlayan buz kristali sütunları, buzlu kardan adamlar & donmuş kenarlar
+    const crystals: [number, number, number][] = [
+      [115, 190, 1.25],
+      [W - 115, 190, 1.25],
+      [115, H - 70, 1.3],
+      [W - 115, H - 70, 1.3],
+      [105, H / 2, 1.1],
+      [W - 105, H / 2, 1.1],
+      [W / 2 - 440, 160, 0.95],
+      [W / 2 + 440, 160, 0.95],
+    ];
+    for (const [cx, cy, sc] of crystals) {
+      drawIceCrystalPillar(ctx, cx, cy, sc, world.time);
+    }
+    drawDetailedSnowman(ctx, 250, H - 105, world.time);
+    drawDetailedSnowman(ctx, W - 250, 225, world.time + 1.5);
+  } else if (world.roomIndex === 3) {
+    // ODA 3: Karlı Çatı Katları — Dumanı tüten kırmızı tuğla bacalar, çatı kenarları & kar tipisi
+    const chimneys: [number, number][] = [
+      [130, 175],
+      [W - 130, 175],
+      [130, H - 90],
+      [W - 130, H - 90],
+      [W / 2 - 420, H / 2 - 40],
+      [W / 2 + 420, H / 2 + 40],
+    ];
+    for (const [bx, by] of chimneys) {
+      drawChimney(ctx, bx, by, world.time);
+    }
+    drawVictorianLantern(ctx, 280, 140, world.time);
+    drawVictorianLantern(ctx, W - 280, H - 85, world.time);
+  } else if (world.roomIndex === 4) {
+    // ODA 4: Süs Işıklı Yılbaşı Caddesi — Çapraz 3 sıra renkli festoon, dev şeker bastonları & hediye yığınları
+    drawFestoonRow(ctx, H / 2 - 140, 52, world.time + 0.7);
+    drawFestoonRow(ctx, H / 2 + 160, 48, world.time + 2.1);
+    const canes: [number, number, number][] = [
+      [140, 180, 1],
+      [W - 140, 180, -1],
+      [140, H - 80, 1],
+      [W - 140, H - 80, -1],
+      [W / 2 - 360, 140, 1],
+      [W / 2 + 360, 140, -1],
+    ];
+    for (const [cx, cy, fl] of canes) {
+      drawCandyCane(ctx, cx, cy, fl);
+    }
+    drawGiftPile(ctx, 210, 200);
+    drawGiftPile(ctx, W - 210, 200);
+    drawGiftPile(ctx, 210, H - 85);
+    drawGiftPile(ctx, W - 210, H - 85);
+    drawVictorianLantern(ctx, 340, 145, world.time);
+    drawVictorianLantern(ctx, W - 340, 145, world.time);
+    drawVictorianLantern(ctx, 340, H - 90, world.time);
+    drawVictorianLantern(ctx, W - 340, H - 90, world.time);
+  } else if (world.roomIndex === 5) {
+    // ODA 5: Büyük Saat Kulesi Terası — Dönen dev altın dişli çarklar & 4 köşe ateş çukuru
+    drawClockGear(ctx, W / 2 - 380, H / 2 - 220, 120, world.time * 0.35);
+    drawClockGear(ctx, W / 2 + 380, H / 2 + 220, 130, -world.time * 0.3);
+    drawClockGear(ctx, W / 2 + 390, H / 2 - 210, 85, world.time * 0.5);
+    drawBrazier(ctx, 260, 200, world.time);
+    drawBrazier(ctx, W - 260, 200, world.time + 1);
+    drawBrazier(ctx, 260, H - 120, world.time + 2);
+    drawBrazier(ctx, W - 260, H - 120, world.time + 3);
+    drawGrandPine(ctx, 110, H / 2, 1.15, world.time, 5);
+    drawGrandPine(ctx, W - 110, H / 2, 1.15, world.time, 6);
+  } else {
+    // ODA 6 (BOSS): Gece Yarısı Çan Kulesi Zirvesi — Kozmik saat dişlileri & parlak fenerler
+    drawClockGear(ctx, W / 2, H / 2, 260, world.time * 0.12);
+    drawClockGear(ctx, W / 2 - 460, 260, 110, -world.time * 0.25);
+    drawClockGear(ctx, W / 2 + 460, 260, 110, world.time * 0.25);
+    drawBrazier(ctx, 220, H - 140, world.time);
+    drawBrazier(ctx, W - 220, H - 140, world.time + 1.5);
   }
 
   ctx.restore();
