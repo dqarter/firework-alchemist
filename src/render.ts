@@ -9,11 +9,12 @@ import {
   drawBoss,
   drawDecoratedPine,
   drawEnemy,
+  drawIsometricGiftBox,
   drawPlayer,
   drawRainZones,
 } from './renderEntities';
 import { clamp } from './systems/player';
-import type { GiftBox, WorldState } from './types';
+import type { WorldState } from './types';
 
 // Faz 2 "Tutulma" karanlık maskesi için offscreen canvas
 const eclipseCanvas = document.createElement('canvas');
@@ -39,44 +40,6 @@ function drawJaggedLine(
   }
   ctx.lineTo(x2, y2);
   ctx.stroke();
-}
-
-function drawGiftBox(ctx: CanvasRenderingContext2D, box: GiftBox): void {
-  if (box.opened) return;
-  const bob = Math.sin(box.pulse) * 4;
-  const glowR = 46 + Math.sin(box.pulse * 1.4) * 6;
-
-  ctx.save();
-  ctx.translate(box.x, box.y + bob);
-
-  const glow = ctx.createRadialGradient(0, 0, 6, 0, 0, glowR);
-  glow.addColorStop(0, 'rgba(255, 215, 110, 0.55)');
-  glow.addColorStop(1, 'rgba(255, 215, 110, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(0, 0, glowR, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#d93848';
-  ctx.strokeStyle = '#ffd27d';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.roundRect(-18, -16, 36, 32, 5);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#ffd27d';
-  ctx.fillRect(-4, -16, 8, 32);
-  ctx.fillRect(-18, -4, 36, 8);
-
-  ctx.strokeStyle = '#fff0b8';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(-6, -19, 5, 0, Math.PI * 2);
-  ctx.arc(6, -19, 5, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.restore();
 }
 
 function drawEclipseOverlay(ctx: CanvasRenderingContext2D, world: WorldState): void {
@@ -185,18 +148,36 @@ export function renderBackdrop(ctx: CanvasRenderingContext2D, world: WorldState)
   ctx.fillStyle = bg;
   ctx.fillRect(-20, -20, CONFIG.WIDTH + 40, CONFIG.HEIGHT + 40);
 
-  ctx.strokeStyle = theme ? theme.gridColor : 'rgba(130, 150, 255, 0.04)';
+  // İzometrik 2:1 elmas (Hades tarzı) zemin döşemesi
+  ctx.strokeStyle = theme ? theme.gridColor : 'rgba(130, 150, 255, 0.05)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let x = 64; x < CONFIG.WIDTH; x += 64) {
+  const step = 96;
+  for (let x = -CONFIG.HEIGHT * 2; x < CONFIG.WIDTH + CONFIG.HEIGHT * 2; x += step) {
     ctx.moveTo(x, 0);
-    ctx.lineTo(x, CONFIG.HEIGHT);
-  }
-  for (let y = 64; y < CONFIG.HEIGHT; y += 64) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(CONFIG.WIDTH, y);
+    ctx.lineTo(x + CONFIG.HEIGHT * 2, CONFIG.HEIGHT);
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x - CONFIG.HEIGHT * 2, CONFIG.HEIGHT);
   }
   ctx.stroke();
+
+  // 2.5D yükseltilmiş yılbaşı meydan duvarı (üst taş korkuluk + alt kenar derinliği)
+  if (theme) {
+    ctx.fillStyle = 'rgba(10, 14, 32, 0.72)';
+    ctx.fillRect(0, 0, CONFIG.WIDTH, 34);
+    ctx.fillStyle = 'rgba(225, 240, 255, 0.16)';
+    ctx.fillRect(0, 32, CONFIG.WIDTH, 4);
+
+    // Alt kenar 2.5D taş çıkıntı + buz sarkıtları
+    ctx.fillStyle = 'rgba(5, 7, 18, 0.8)';
+    ctx.fillRect(0, CONFIG.HEIGHT - 16, CONFIG.WIDTH, 16);
+    ctx.strokeStyle = 'rgba(190, 225, 255, 0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, CONFIG.HEIGHT - 16);
+    ctx.lineTo(CONFIG.WIDTH, CONFIG.HEIGHT - 16);
+    ctx.stroke();
+  }
 
   for (let i = 0; i < world.stars.length; i++) {
     const st = world.stars[i];
@@ -402,10 +383,6 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
     ctx.restore();
   }
 
-  if (world.giftBox) {
-    drawGiftBox(ctx, world.giftBox);
-  }
-
   // Can kıvılcımları (parlayan yılbaşı yıldız süsü)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -429,12 +406,39 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
   }
   ctx.restore();
 
-  // Boss & Düşmanlar (normal mod)
+  // Y-Sıralamalı 2.5D derinlik çizimi (arkadan öne: düşmanlar, oyuncu, hediye kutusu, boss)
+  const drawables: { y: number; draw: () => void }[] = [];
+
+  if (world.giftBox && !world.giftBox.opened) {
+    const box = world.giftBox;
+    drawables.push({ y: box.y, draw: () => drawIsometricGiftBox(ctx, box) });
+  }
   if (world.boss && world.boss.active) {
-    drawBoss(ctx, world, world.boss);
+    const boss = world.boss;
+    drawables.push({ y: boss.y + boss.radius * 0.4, draw: () => drawBoss(ctx, world, boss) });
   }
   for (let i = 0; i < world.enemies.length; i++) {
-    drawEnemy(ctx, world, world.enemies[i]);
+    const e = world.enemies[i];
+    drawables.push({ y: e.y, draw: () => drawEnemy(ctx, world, e) });
+  }
+  if (world.mode === 'ROOM' || world.mode === 'PAUSED') {
+    drawables.push({ y: world.player.y, draw: () => drawPlayer(ctx, world, world.player) });
+  }
+
+  drawables.sort((a, b) => a.y - b.y);
+
+  // Dash hayalet izleri (zemine yakın)
+  for (let i = 0; i < world.dashGhosts.length; i++) {
+    const g = world.dashGhosts[i];
+    const a = (g.life / g.maxLife) * 0.35;
+    ctx.fillStyle = `rgba(255, 210, 125, ${a.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.ellipse(g.x, g.y, CONFIG.PLAYER_RADIUS * 0.9, CONFIG.PLAYER_RADIUS * 1.15, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (let i = 0; i < drawables.length; i++) {
+    drawables[i].draw();
   }
 
   // Düşman mermileri (rüzgâr topları & boss mermileri)
@@ -447,19 +451,6 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
     ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-  }
-
-  for (let i = 0; i < world.dashGhosts.length; i++) {
-    const g = world.dashGhosts[i];
-    const a = (g.life / g.maxLife) * 0.35;
-    ctx.fillStyle = `rgba(255, 210, 125, ${a.toFixed(2)})`;
-    ctx.beginPath();
-    ctx.arc(g.x, g.y, CONFIG.PLAYER_RADIUS, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  if (world.mode === 'ROOM' || world.mode === 'PAUSED') {
-    drawPlayer(ctx, world, world.player);
   }
 
   // Parlayan katman
