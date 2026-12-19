@@ -314,8 +314,8 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
   ctx.fillStyle = 'rgba(210, 224, 255, 0.65)';
   const subRight =
     world.boss && world.boss.active
-      ? '[ESC] Duraklat'
-      : `Dalga ${world.spawner.waveIndex + 1}/${totalWaves} · [ESC] Duraklat`;
+      ? `SKOR: ${world.score} · [ESC] Duraklat`
+      : `Dalga ${world.spawner.waveIndex + 1}/${totalWaves} · SKOR: ${world.score} · [ESC]`;
   ctx.fillText(subRight, CONFIG.WIDTH - 22, 42);
 
   // Oda temizlendi yazısı

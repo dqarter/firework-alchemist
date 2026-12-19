@@ -12,16 +12,20 @@ import {
 import { findActiveRecipe } from './data/recipes';
 import { ROOMS } from './data/rooms';
 import {
+  loadCosmetics,
   loadDiscoveredRecipes,
   loadDualUnlocked,
   loadLastKit,
+  loadScores,
   loadSoundEnabled,
   loadStats,
   loadTipsSeen,
   resetTipsSeen,
+  saveCosmetics,
   saveDiscoveredRecipes,
   saveDualUnlocked,
   saveLastKit,
+  saveScoreRecord,
   saveSoundEnabled,
   saveStats,
 } from './storage';
@@ -47,16 +51,16 @@ import type {
 
 function createSnowflakes(): Snowflake[] {
   const list: Snowflake[] = [];
-  for (let i = 0; i < 65; i++) {
+  for (let i = 0; i < 120; i++) {
     const far = Math.random() < 0.55;
     list.push({
-      x: Math.random() * CONFIG.WIDTH,
-      y: Math.random() * CONFIG.HEIGHT,
-      r: far ? 1.1 + Math.random() * 1.1 : 2.0 + Math.random() * 1.6,
+      x: Math.random() * CONFIG.WORLD_WIDTH,
+      y: Math.random() * CONFIG.WORLD_HEIGHT,
+      r: far ? 1.2 + Math.random() * 1.1 : 2.1 + Math.random() * 1.7,
       vy: far ? 18 + Math.random() * 18 : 34 + Math.random() * 24,
       drift: (Math.random() - 0.5) * 22,
       phase: Math.random() * Math.PI * 2,
-      alpha: far ? 0.22 + Math.random() * 0.2 : 0.4 + Math.random() * 0.3,
+      alpha: far ? 0.25 + Math.random() * 0.2 : 0.45 + Math.random() * 0.3,
     });
   }
   return list;
@@ -88,7 +92,12 @@ export function createInitialWorld(): WorldState {
     roomIndex: 1,
     clockMinutes: 0,
     kills: 0,
+    score: 0,
     selectedKit: kit.id,
+    cosmetics: loadCosmetics(),
+    scores: loadScores(),
+    customizeOpen: false,
+    leaderboardOpen: false,
     soundEnabled,
     noticeText: '',
     noticeTimer: 0,
@@ -180,6 +189,7 @@ export function startRunWithKit(world: WorldState, kitId: KitId): void {
   world.roomIndex = 1;
   world.clockMinutes = 0;
   world.kills = 0;
+  world.score = 0;
   world.noticeText = '';
   world.noticeTimer = 0;
 
@@ -311,12 +321,30 @@ export function recordRunFinished(world: WorldState, isWin: boolean): void {
   }
   saveStats(world.stats);
 
-  // 3 koşu tamamlanınca İkinci Fişek kilidi açılır (Bölüm 9.1)
+  // Koşu skoru bonusu + kalıcı Skor Tablosu kaydı
+  const bonus = (isWin ? 2000 : 0) + reached * 250 + Math.round(world.player.hp * 5);
+  world.score += bonus;
+  const now = new Date();
+  const dateText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  world.scores = saveScoreRecord({
+    score: world.score,
+    room: reached,
+    kills: world.kills,
+    won: isWin,
+    kit: world.selectedKit,
+    durationSec: Math.round(world.runTime),
+    dateText,
+  });
+
   if (!world.dualUnlocked && world.stats.runs >= 3) {
     world.dualUnlocked = true;
     world.dualJustUnlocked = true;
     saveDualUnlocked(true);
   }
+}
+
+export function updateCosmetics(world: WorldState): void {
+  saveCosmetics(world.cosmetics);
 }
 
 // DEBUG: Ana menüde Shift + U ile İkinci Fişek kilidini aç/kapa (Bölüm 9.3)
@@ -653,17 +681,19 @@ export function updateSnowflakes(world: WorldState, dt: number): void {
   const theme = world.mode === 'ROOM' ? getArenaTheme(world.roomIndex) : null;
   const speedMult = theme ? theme.snowSpeedMult : 1;
   const wind = theme ? theme.snowWind : 0;
+  const maxW = CONFIG.WORLD_WIDTH;
+  const maxH = CONFIG.WORLD_HEIGHT;
 
   for (let i = 0; i < world.snowflakes.length; i++) {
     const s = world.snowflakes[i];
     s.y += s.vy * speedMult * dt;
     s.x += (s.drift + wind + Math.sin(world.time * 1.4 + s.phase) * 14) * dt;
-    if (s.y > CONFIG.HEIGHT + 8) {
+    if (s.y > maxH + 8) {
       s.y = -8;
-      s.x = Math.random() * CONFIG.WIDTH;
+      s.x = Math.random() * maxW;
     }
-    if (s.x < -8) s.x = CONFIG.WIDTH + 8;
-    else if (s.x > CONFIG.WIDTH + 8) s.x = -8;
+    if (s.x < -8) s.x = maxW + 8;
+    else if (s.x > maxW + 8) s.x = -8;
   }
 }
 

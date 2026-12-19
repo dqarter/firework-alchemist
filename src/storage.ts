@@ -1,5 +1,5 @@
 import type { TipId } from './data/tips';
-import type { KitId, RecipeId, RunStats } from './types';
+import type { KitId, PlayerCosmetics, RecipeId, RunStats, ScoreRecord } from './types';
 
 const KEYS = {
   LAST_KIT: 'hf_last_kit',
@@ -8,7 +8,15 @@ const KEYS = {
   DUAL_UNLOCKED: 'hf_dual_unlocked',
   RECIPES: 'hf_recipes',
   STATS: 'hf_stats',
+  COSMETICS: 'hf_cosmetics',
+  SCORES: 'hf_scores',
 } as const;
+
+export const DEFAULT_COSMETICS: PlayerCosmetics = {
+  coatColor: '#c92a3b',
+  hatStyle: 'santa',
+  scarfColor: '#ff4d5a',
+};
 
 function safeGet(key: string): string | null {
   try {
@@ -129,4 +137,60 @@ export function saveStats(stats: RunStats): void {
   } catch {
     // sessizce devam
   }
+}
+
+export function loadCosmetics(): PlayerCosmetics {
+  const raw = safeGet(KEYS.COSMETICS);
+  if (!raw) return { ...DEFAULT_COSMETICS };
+  try {
+    const parsed = JSON.parse(raw) as Partial<PlayerCosmetics>;
+    return {
+      coatColor: typeof parsed.coatColor === 'string' ? parsed.coatColor : DEFAULT_COSMETICS.coatColor,
+      hatStyle:
+        parsed.hatStyle === 'santa' ||
+        parsed.hatStyle === 'tophat' ||
+        parsed.hatStyle === 'elf' ||
+        parsed.hatStyle === 'crown'
+          ? parsed.hatStyle
+          : DEFAULT_COSMETICS.hatStyle,
+      scarfColor: typeof parsed.scarfColor === 'string' ? parsed.scarfColor : DEFAULT_COSMETICS.scarfColor,
+    };
+  } catch {
+    return { ...DEFAULT_COSMETICS };
+  }
+}
+
+export function saveCosmetics(cosmetics: PlayerCosmetics): void {
+  try {
+    safeSet(KEYS.COSMETICS, JSON.stringify(cosmetics));
+  } catch {
+    // sessizce devam
+  }
+}
+
+export function loadScores(): ScoreRecord[] {
+  const raw = safeGet(KEYS.SCORES);
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.slice(0, 8) as ScoreRecord[];
+    }
+  } catch {
+    // geçersiz JSON
+  }
+  return [];
+}
+
+export function saveScoreRecord(record: ScoreRecord): ScoreRecord[] {
+  const list = loadScores();
+  list.push(record);
+  list.sort((a, b) => b.score - a.score);
+  const top = list.slice(0, 8);
+  try {
+    safeSet(KEYS.SCORES, JSON.stringify(top));
+  } catch {
+    // sessizce devam
+  }
+  return top;
 }

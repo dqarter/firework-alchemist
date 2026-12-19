@@ -1,11 +1,35 @@
 import { CONFIG } from '../config';
 import { formatLevelRoman } from '../data/parts';
 import { RECIPES } from '../data/recipes';
+import { drawPlayerPreview } from '../renderEntities';
 import { drawDetailedSnowman, drawGrandPine } from '../renderProps';
+import { saveCosmetics } from '../storage';
 import { computeFireworkStats } from '../systems/firework';
 import { formatClock } from '../systems/spawner';
-import type { InputState, WorldState } from '../types';
+import type { HatStyle, InputState, WorldState } from '../types';
 import { drawElementSymbol } from './hud';
+
+const COAT_SWATCHES: readonly { label: string; hex: string }[] = [
+  { label: 'Kırmızı', hex: '#c92a3b' },
+  { label: 'Çam', hex: '#1b6b46' },
+  { label: 'Buz', hex: '#2568a8' },
+  { label: 'Gece', hex: '#6b3299' },
+  { label: 'Altın', hex: '#c48a28' },
+];
+
+const HAT_OPTIONS: readonly { label: string; style: HatStyle }[] = [
+  { label: 'Yılbaşı', style: 'santa' },
+  { label: 'Silindir', style: 'tophat' },
+  { label: 'Elf', style: 'elf' },
+  { label: 'Altın Taç', style: 'crown' },
+];
+
+const SCARF_SWATCHES: readonly { label: string; hex: string }[] = [
+  { label: 'Kırmızı', hex: '#ff4d5a' },
+  { label: 'Altın', hex: '#ffd27d' },
+  { label: 'Buz', hex: '#5ce1ff' },
+  { label: 'Yeşil', hex: '#4ce08a' },
+];
 
 interface Rect {
   x: number;
@@ -55,21 +79,31 @@ function drawButton(
 function getMainMenuButtons(world: WorldState): MenuButton[] {
   const cx = CONFIG.WIDTH / 2;
   return [
-    { id: 'play', label: '★  YENİ YIL GECESİNE BAŞLA  ★', rect: { x: cx - 190, y: 392, w: 380, h: 58 }, primary: true },
+    { id: 'play', label: '★  YENİ YIL GECESİNE BAŞLA  ★', rect: { x: cx - 210, y: 374, w: 420, h: 56 }, primary: true },
+    {
+      id: 'customize',
+      label: 'USTA ÖZELLEŞTİR',
+      rect: { x: cx - 210, y: 444, w: 204, h: 42 },
+    },
+    {
+      id: 'leaderboard',
+      label: `SKOR TABLOSU (${world.scores.length})`,
+      rect: { x: cx + 6, y: 444, w: 204, h: 42 },
+    },
     {
       id: 'recipes',
       label: `TARİFLER (${world.discoveredRecipes.length}/${RECIPES.length})`,
-      rect: { x: cx - 190, y: 468, w: 182, h: 44 },
+      rect: { x: cx - 210, y: 498, w: 204, h: 40 },
     },
     {
       id: 'sound',
       label: `SES: ${world.soundEnabled ? 'AÇIK' : 'KAPALI'}`,
-      rect: { x: cx + 8, y: 468, w: 182, h: 44 },
+      rect: { x: cx + 6, y: 498, w: 204, h: 40 },
     },
     {
       id: 'reset_tips',
       label: 'İPUÇLARINI SIFIRLA',
-      rect: { x: cx - 120, y: 526, w: 240, h: 36 },
+      rect: { x: cx - 120, y: 548, w: 240, h: 34 },
     },
   ];
 }
@@ -121,9 +155,47 @@ export function handleMenuClick(
       world.recipeBookOpen = false;
       return;
     }
+    if (world.leaderboardOpen) {
+      world.leaderboardOpen = false;
+      return;
+    }
+    if (world.customizeOpen) {
+      // Kapat butonu
+      if (pointInRect(x, y, { x: CONFIG.WIDTH / 2 - 110, y: 570, w: 220, h: 46 })) {
+        world.customizeOpen = false;
+        return;
+      }
+      // Palto rengi butonları
+      for (let i = 0; i < COAT_SWATCHES.length; i++) {
+        if (pointInRect(x, y, { x: 520 + i * 96, y: 230, w: 84, h: 44 })) {
+          world.cosmetics.coatColor = COAT_SWATCHES[i].hex;
+          saveCosmetics(world.cosmetics);
+          return;
+        }
+      }
+      // Şapka butonları
+      for (let i = 0; i < HAT_OPTIONS.length; i++) {
+        if (pointInRect(x, y, { x: 520 + i * 120, y: 336, w: 108, h: 44 })) {
+          world.cosmetics.hatStyle = HAT_OPTIONS[i].style;
+          saveCosmetics(world.cosmetics);
+          return;
+        }
+      }
+      // Atkı rengi butonları
+      for (let i = 0; i < SCARF_SWATCHES.length; i++) {
+        if (pointInRect(x, y, { x: 520 + i * 120, y: 442, w: 108, h: 44 })) {
+          world.cosmetics.scarfColor = SCARF_SWATCHES[i].hex;
+          saveCosmetics(world.cosmetics);
+          return;
+        }
+      }
+      return;
+    }
     for (const btn of getMainMenuButtons(world)) {
       if (pointInRect(x, y, btn.rect)) {
         if (btn.id === 'play') actions.onPlay();
+        else if (btn.id === 'customize') world.customizeOpen = true;
+        else if (btn.id === 'leaderboard') world.leaderboardOpen = true;
         else if (btn.id === 'recipes') world.recipeBookOpen = true;
         else if (btn.id === 'sound') actions.onToggleSound();
         else if (btn.id === 'reset_tips') actions.onResetTips();
@@ -282,6 +354,151 @@ export function drawMainMenu(
     ctx.fillText('Kapatmak için herhangi bir yere tıkla', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 42);
   }
 
+  // Karakter Özelleştirme overlay
+  if (world.customizeOpen) {
+    ctx.fillStyle = 'rgba(4, 6, 16, 0.94)';
+    ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd27d';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText('USTA ÖZELLEŞTİRME', CONFIG.WIDTH / 2, 92);
+
+    // Sol büyük canlı karakter önizleme kutusu
+    ctx.fillStyle = 'rgba(14, 18, 40, 0.96)';
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(180, 175, 290, 330, 16);
+    ctx.fill();
+    ctx.stroke();
+    drawPlayerPreview(ctx, 325, 365, 3.6, world.cosmetics, world.time);
+
+    // Sağ seçenekler
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(200, 215, 250, 0.85)';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('PALTO RENGİ', 520, 210);
+    for (let i = 0; i < COAT_SWATCHES.length; i++) {
+      const sw = COAT_SWATCHES[i];
+      const rx = 520 + i * 96;
+      const sel = world.cosmetics.coatColor === sw.hex;
+      ctx.fillStyle = sw.hex;
+      ctx.strokeStyle = sel ? '#ffffff' : 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = sel ? 3 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(rx, 230, 84, 44, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(sw.label, rx + 42, 252);
+    }
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(200, 215, 250, 0.85)';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('ŞAPKA STİLİ', 520, 316);
+    for (let i = 0; i < HAT_OPTIONS.length; i++) {
+      const h = HAT_OPTIONS[i];
+      const rx = 520 + i * 120;
+      const sel = world.cosmetics.hatStyle === h.style;
+      ctx.fillStyle = sel ? 'rgba(255, 210, 125, 0.22)' : 'rgba(18, 22, 44, 0.9)';
+      ctx.strokeStyle = sel ? '#ffd27d' : 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = sel ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(rx, 336, 108, 44, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText(h.label, rx + 54, 358);
+    }
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(200, 215, 250, 0.85)';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('ATKI RENGİ', 520, 422);
+    for (let i = 0; i < SCARF_SWATCHES.length; i++) {
+      const sw = SCARF_SWATCHES[i];
+      const rx = 520 + i * 120;
+      const sel = world.cosmetics.scarfColor === sw.hex;
+      ctx.fillStyle = sw.hex;
+      ctx.strokeStyle = sel ? '#ffffff' : 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = sel ? 3 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(rx, 442, 108, 44, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0a0d18';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText(sw.label, rx + 54, 464);
+    }
+
+    drawButton(
+      ctx,
+      { id: 'close_cust', label: 'KAYDET VE KAPAT', rect: { x: CONFIG.WIDTH / 2 - 110, y: 570, w: 220, h: 46 }, primary: true },
+      pointInRect(input.mouseX, input.mouseY, { x: CONFIG.WIDTH / 2 - 110, y: 570, w: 220, h: 46 }),
+    );
+  }
+
+  // Skor Tablosu overlay (En İyi 8 Kayıt)
+  if (world.leaderboardOpen) {
+    ctx.fillStyle = 'rgba(4, 6, 16, 0.94)';
+    ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd27d';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText('★ SKOR TABLOSU (EN İYİ KOŞULAR) ★', CONFIG.WIDTH / 2, 92);
+
+    if (world.scores.length === 0) {
+      ctx.fillStyle = 'rgba(210, 224, 255, 0.72)';
+      ctx.font = '16px monospace';
+      ctx.fillText('Henüz kayıtlı skor yok. İlk koşunu tamamlayıp rekorunu kaydet!', CONFIG.WIDTH / 2, 320);
+    } else {
+      const startY = 165;
+      ctx.font = 'bold 13px monospace';
+      ctx.fillStyle = 'rgba(180, 198, 240, 0.72)';
+      ctx.textAlign = 'left';
+      ctx.fillText('#   SKOR       SONUÇ        ODA     ÖLDÜRME   SÜRE    SAAT', 235, startY - 24);
+
+      for (let i = 0; i < world.scores.length; i++) {
+        const rec = world.scores[i];
+        const ry = startY + i * 54;
+        ctx.fillStyle = i === 0 ? 'rgba(42, 34, 20, 0.92)' : 'rgba(16, 20, 42, 0.9)';
+        ctx.strokeStyle = i === 0 ? '#ffd27d' : 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = i === 0 ? 2 : 1;
+        ctx.beginPath();
+        ctx.roundRect(215, ry, CONFIG.WIDTH - 430, 44, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        const m = Math.floor(rec.durationSec / 60);
+        const s = rec.durationSec % 60;
+        const tStr = `${m}:${s < 10 ? '0' : ''}${s}`;
+        const roomTxt = rec.room >= 6 ? 'BOSS' : `Oda ${rec.room}`;
+        const resTxt = rec.won ? 'ZAFER ★' : 'YENİLGİ';
+
+        ctx.fillStyle = i === 0 ? '#ffe082' : '#ffffff';
+        ctx.font = 'bold 14px monospace';
+        ctx.fillText(
+          `${String(i + 1).padEnd(3)} ${String(rec.score).padEnd(10)} ${resTxt.padEnd(12)} ${roomTxt.padEnd(7)} ${String(rec.kills).padEnd(9)} ${tStr.padEnd(7)} ${rec.dateText}`,
+          235,
+          ry + 22,
+        );
+      }
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255, 210, 125, 0.85)';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('Kapatmak için herhangi bir yere tıkla', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 42);
+  }
+
   ctx.restore();
 }
 
@@ -421,16 +638,16 @@ export function drawEndScreen(
   const secs = Math.floor(world.runTime % 60);
   const timeStr = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 
+  ctx.fillStyle = '#ffe082';
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText(`TOPLAM SKOR: ${world.score}`, CONFIG.WIDTH / 2, by + 30);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '16px monospace';
-  ctx.fillText(`Koşu Süresi: ${timeStr}`, CONFIG.WIDTH / 2, by + 34);
-  ctx.fillText(`Yok Edilen Düşman: ${world.kills}`, CONFIG.WIDTH / 2, by + 66);
-  ctx.fillText(`Toplanan Parça: ${world.ownedParts.length} / 12`, CONFIG.WIDTH / 2, by + 98);
-  ctx.fillText(
-    `Keşfedilen Tarifler: ${world.discoveredRecipes.length} / ${RECIPES.length}`,
-    CONFIG.WIDTH / 2,
-    by + 130,
-  );
+  ctx.font = '15px monospace';
+  ctx.fillText(`Koşu Süresi: ${timeStr}  ·  Yok Edilen: ${world.kills}`, CONFIG.WIDTH / 2, by + 68);
+  ctx.fillText(`Toplanan Parça: ${world.ownedParts.length} / 12  ·  Tarifler: ${world.discoveredRecipes.length}/${RECIPES.length}`, CONFIG.WIDTH / 2, by + 102);
+  ctx.fillStyle = '#4ce08a';
+  ctx.font = 'bold 13px monospace';
+  ctx.fillText('✓ Skorun Skor Tablosuna kaydedildi!', CONFIG.WIDTH / 2, by + 132);
 
   // İkinci Fişek kilit bildirimi (Bölüm 9.1)
   if (world.dualJustUnlocked) {

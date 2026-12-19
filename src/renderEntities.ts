@@ -1,8 +1,146 @@
 import { ENEMIES } from './data/enemies';
 import { COLOR_PARTS } from './data/parts';
 import { clamp } from './systems/player';
-import type { BossState, Enemy, GiftBox, Player, RainZone, WorldState } from './types';
+import type {
+  BossState,
+  Enemy,
+  GiftBox,
+  HatStyle,
+  Player,
+  PlayerCosmetics,
+  RainZone,
+  WorldState,
+} from './types';
 import { drawElementSymbol } from './ui/hud';
+
+function drawHat(
+  ctx: CanvasRenderingContext2D,
+  style: HatStyle,
+  coatColor: string,
+  sway: number,
+): void {
+  if (style === 'tophat') {
+    ctx.fillStyle = '#1b1f33';
+    ctx.fillRect(-13, -20, 26, 4);
+    ctx.fillRect(-8.5, -34, 17, 14);
+    ctx.fillStyle = '#ffd27d';
+    ctx.fillRect(-8.5, -24, 17, 3);
+  } else if (style === 'elf') {
+    ctx.fillStyle = '#1b6b46';
+    ctx.beginPath();
+    ctx.moveTo(-10, -17);
+    ctx.lineTo(10, -17);
+    ctx.lineTo(sway * 1.3, -34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffd27d';
+    ctx.fillRect(-10, -20, 20, 4);
+    ctx.beginPath();
+    ctx.arc(sway * 1.3, -34, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (style === 'crown') {
+    ctx.fillStyle = '#ffd27d';
+    ctx.strokeStyle = '#fff3c4';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-10, -18);
+    ctx.lineTo(-10, -29);
+    ctx.lineTo(-4, -23);
+    ctx.lineTo(0, -32);
+    ctx.lineTo(4, -23);
+    ctx.lineTo(10, -29);
+    ctx.lineTo(10, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // Klasik ponponlu Yılbaşı Şapkası
+    ctx.fillStyle = coatColor;
+    ctx.beginPath();
+    ctx.moveTo(-9, -17);
+    ctx.lineTo(9, -17);
+    ctx.lineTo(sway, -32);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(-10, -20, 20, 4.5, 2.2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(sway, -32, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export function drawPlayerPreview(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  cosmetics: PlayerCosmetics,
+  time: number,
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Yer gölgesi
+  ctx.fillStyle = 'rgba(2, 3, 12, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14, 18, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const bob = Math.sin(time * 4) * 1.8;
+  ctx.translate(0, -bob);
+
+  // Çizmeler
+  ctx.fillStyle = '#2a1d17';
+  ctx.beginPath();
+  ctx.ellipse(-5, 11, 4.5, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(5, 11, 4.5, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Atkı
+  ctx.strokeStyle = cosmetics.scarfColor;
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -4);
+  ctx.quadraticCurveTo(-12, -1 + Math.sin(time * 7) * 2, -20, 5);
+  ctx.stroke();
+
+  // Palto
+  ctx.fillStyle = cosmetics.coatColor;
+  ctx.strokeStyle = '#ffd27d';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-11, 8);
+  ctx.lineTo(-9, -6);
+  ctx.quadraticCurveTo(0, -10, 9, -6);
+  ctx.lineTo(11, 8);
+  ctx.quadraticCurveTo(0, 12, -11, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff5e6';
+  ctx.fillRect(-2, -6, 4, 15);
+
+  // Kafa & gözler
+  ctx.fillStyle = '#ffd9b3';
+  ctx.beginPath();
+  ctx.arc(0, -13, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#181828';
+  ctx.beginPath();
+  ctx.arc(-2.5, -13, 1.4, 0, Math.PI * 2);
+  ctx.arc(2.5, -13, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawHat(ctx, cosmetics.hatStyle, cosmetics.coatColor, Math.sin(time * 5) * 2.5);
+  ctx.restore();
+}
 
 function drawGroundShadow(
   ctx: CanvasRenderingContext2D,
@@ -255,10 +393,10 @@ export function drawPlayer(
   // Gövdeyi yürüme zıplamasıyla hafif yukarı al
   ctx.translate(0, -walkBob);
 
-  // Uçuşan kırmızı yılbaşı atkısı (arkada)
+  // Uçuşan yılbaşı atkısı (özelleştirilebilir renk!)
   const scarfDir = facingLeft ? 1 : -1;
   const scarfWag = Math.sin(world.time * 11) * 3.5;
-  ctx.strokeStyle = '#ff4d5a';
+  ctx.strokeStyle = world.cosmetics.scarfColor;
   ctx.lineWidth = 4.5;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -266,9 +404,13 @@ export function drawPlayer(
   ctx.quadraticCurveTo(scarfDir * 12, -2 + scarfWag, scarfDir * 20, 4 - scarfWag * 0.5);
   ctx.stroke();
 
-  // 3/4 Kışlık Pelerin / Palto gövdesi
+  // 3/4 Kışlık Pelerin / Palto gövdesi (özelleştirilebilir renk!)
   ctx.fillStyle =
-    p.overheatLockTimer > 0 ? '#6e7285' : p.dashTimer > 0 ? '#fff2c2' : '#c92a3b';
+    p.overheatLockTimer > 0
+      ? '#6e7285'
+      : p.dashTimer > 0
+        ? '#fff2c2'
+        : world.cosmetics.coatColor;
   ctx.strokeStyle = '#ffd27d';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
@@ -299,23 +441,9 @@ export function drawPlayer(
   ctx.arc(eyeOffX + 2.5, -13, 1.4, 0, Math.PI * 2);
   ctx.fill();
 
-  // Ponponlu Yılbaşı Şapkası (kafanın üstünde)
+  // Özelleştirilebilir Şapka
   const hatSway = Math.sin(world.time * 7) * 2.5 + scarfDir * 2;
-  ctx.fillStyle = '#e53948';
-  ctx.beginPath();
-  ctx.moveTo(-9, -17);
-  ctx.lineTo(9, -17);
-  ctx.lineTo(hatSway, -32);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.roundRect(-10, -20, 20, 4.5, 2.2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(hatSway, -32, 3.8, 0, Math.PI * 2);
-  ctx.fill();
+  drawHat(ctx, world.cosmetics.hatStyle, world.cosmetics.coatColor, hatSway);
 
   // Gövdeye göre değişen 3D Yılbaşı Fişek Silahı (bel hizasında, fareye dönük)
   const bodyId = world.loadout.body;
@@ -503,6 +631,61 @@ export function drawEnemy(
     }
     if (!flash) {
       drawElementSymbol(ctx, 'snow', 0, -24, 6, '#9ce8ff');
+    }
+  } else if (e.typeId === 'tuzak_hediye') {
+    // Tuzak Hediye — kızgın, patlamaya hazır yılbaşı hediye kutusu!
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-14, -14, 28, 26, 4);
+    ctx.fill();
+    ctx.stroke();
+    if (!flash) {
+      ctx.fillStyle = '#ffd27d';
+      ctx.fillRect(-3, -14, 6, 26);
+      ctx.fillRect(-14, -4, 28, 5);
+      // Tepede yanan fitil
+      ctx.fillStyle = '#ffe082';
+      ctx.beginPath();
+      ctx.arc(0, -18, 3.5 + Math.sin(world.time * 24) * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (e.typeId === 'seker_muhafiz') {
+    // Şeker Muhafızı — kırmızı-beyaz çizgili ağır tank gövdesi & dev şeker bastonu kalkanı!
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-20, -22, 40, 38, 10);
+    ctx.fill();
+    ctx.stroke();
+    if (!flash) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-19, -12, 38, 6);
+      ctx.fillRect(-19, 2, 38, 6);
+      ctx.fillStyle = '#ffd27d';
+      ctx.beginPath();
+      ctx.roundRect(-14, -27, 28, 6, 3);
+      ctx.fill();
+    }
+  } else if (e.typeId === 'can_hayaleti') {
+    // Çan Hayaleti — parlayan altın-mor uçan lanetli yılbaşı çanı!
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-14, 10);
+    ctx.quadraticCurveTo(-13, -14, 0, -16);
+    ctx.quadraticCurveTo(13, -14, 14, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (!flash) {
+      ctx.fillStyle = '#ffd27d';
+      ctx.beginPath();
+      ctx.arc(0, 12, 4, 0, Math.PI * 2);
+      ctx.fill();
     }
   } else if (e.typeId === 'kara_bulut') {
     // Kış Fırtınası Mini Boss — tepesinde kırık yılbaşı yıldızı & şimşekli kar bulutu!

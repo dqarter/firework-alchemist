@@ -114,7 +114,32 @@ export interface KitDef {
   readonly loadout: FireworkLoadout;
 }
 
-export type EnemyTypeId = 'golgecik' | 'su_damlasi' | 'ruzgar_ruhu' | 'kara_bulut';
+export type EnemyTypeId =
+  | 'golgecik'
+  | 'su_damlasi'
+  | 'ruzgar_ruhu'
+  | 'tuzak_hediye'
+  | 'seker_muhafiz'
+  | 'can_hayaleti'
+  | 'kara_bulut';
+
+export type HatStyle = 'santa' | 'tophat' | 'elf' | 'crown';
+
+export interface PlayerCosmetics {
+  coatColor: string;
+  hatStyle: HatStyle;
+  scarfColor: string;
+}
+
+export interface ScoreRecord {
+  score: number;
+  room: number;
+  kills: number;
+  won: boolean;
+  kit: KitId;
+  durationSec: number;
+  dateText: string;
+}
 
 export interface EnemyDef {
   readonly id: EnemyTypeId;
@@ -472,7 +497,12 @@ export interface WorldState {
   roomIndex: number; // 1..5, 6=BOSS
   clockMinutes: number; // 0 -> 23:00, 50 -> 23:50, 60 -> 00:00
   kills: number;
+  score: number;
   selectedKit: KitId;
+  cosmetics: PlayerCosmetics;
+  scores: ScoreRecord[];
+  customizeOpen: boolean;
+  leaderboardOpen: boolean;
   soundEnabled: boolean;
   noticeText: string;
   noticeTimer: number;

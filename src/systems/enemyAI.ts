@@ -201,6 +201,7 @@ export function updateEnemies(world: WorldState, dt: number): void {
         });
       }
       world.kills += 1;
+      world.score += e.typeId === 'kara_bulut' ? 500 : e.typeId === 'seker_muhafiz' ? 120 : 60;
       world.enemies.splice(i, 1);
       continue;
     }
@@ -267,12 +268,43 @@ export function updateEnemies(world: WorldState, dt: number): void {
           queueEdgeSpawn(world, 'golgecik');
         }
       }
+    } else if (e.typeId === 'tuzak_hediye') {
+      // Tuzak Hediye: hızla yaklaşır, 70 px içinde patlayarak alan hasarı verir!
+      e.vx = nx * moveSpeed;
+      e.vy = ny * moveSpeed;
+      if (dist <= 68) {
+        world.explosions.push({
+          x: e.x,
+          y: e.y,
+          radius: 85,
+          color: '#ff4d6d',
+          life: 0.28,
+          maxLife: 0.28,
+        });
+        spawnExplosionParticles(world, e.x, e.y, '#ffd27d', 22, 1.0);
+        if (dist <= 92) {
+          damagePlayer(world, 14, false);
+        }
+        world.kills += 1;
+        world.enemies.splice(i, 1);
+        continue;
+      }
+    } else if (e.typeId === 'can_hayaleti') {
+      // Çan Hayaleti: 3.2 sn'de bir oyuncuya doğru hızlı atılma (dash) yapar!
+      e.attackTimer -= dt;
+      if (e.attackTimer <= 0) {
+        e.attackTimer = 3.2;
+        e.kbx = nx * 460;
+        e.kby = ny * 460;
+        spawnExplosionParticles(world, e.x, e.y, '#ffd27d', 8, 0.5);
+      }
+      e.vx = nx * moveSpeed;
+      e.vy = ny * moveSpeed;
     } else {
-      // Gölgecik & Su Damlası: oyuncuya doğru yaklaşır
+      // Kömür Cini, Buzlu Kardan Cin, Şeker Muhafızı: oyuncuya doğru yaklaşır
       e.vx = nx * moveSpeed;
       e.vy = ny * moveSpeed;
 
-      // Su Damlası 70 px içine girerse oyuncu "Islak" olur (2 sn, ısı x2)
       if (e.typeId === 'su_damlasi' && dist <= 70) {
         p.wetTimer = Math.max(p.wetTimer, 2.0);
       }

@@ -65,8 +65,10 @@ const input = createInput();
 bindInput(canvas, input, {
   onKeyDown: (code, e) => {
     if (code === 'Escape') {
-      if (world.mode === 'MENU' && world.recipeBookOpen) {
+      if (world.mode === 'MENU' && (world.recipeBookOpen || world.customizeOpen || world.leaderboardOpen)) {
         world.recipeBookOpen = false;
+        world.customizeOpen = false;
+        world.leaderboardOpen = false;
       } else if (world.mode === 'ROOM') {
         world.mode = 'PAUSED';
         input.mouseDown = false;

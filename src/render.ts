@@ -566,9 +566,7 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
     ctx.restore();
   }
 
-  ctx.restore(); // dünya / kamera dönüşümü sonu
-
-  // Ekran üstü yağan kar taneleri (paralaks hissi)
+  // Dünya koordinatlı yağan kar taneleri (kamera ile sürüklenmez, haritanın parçasıdır!)
   for (let i = 0; i < world.snowflakes.length; i++) {
     const sf = world.snowflakes[i];
     ctx.fillStyle = `rgba(235, 244, 255, ${sf.alpha.toFixed(2)})`;
@@ -576,6 +574,8 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
     ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  ctx.restore(); // dünya / kamera dönüşümü sonu
 
   // Faz 2 "Tutulma" karanlık katmanı (ekran koordinatında)
   drawEclipseOverlay(ctx, world);
