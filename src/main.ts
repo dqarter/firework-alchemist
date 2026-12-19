@@ -102,6 +102,16 @@ bindInput(canvas, input, {
       swapFireworkSlot(world);
     }
   },
+  isGameplayActive: () => world.mode === 'ROOM',
+  onTouchDash: () => {
+    if (world.mode === 'ROOM') tryDash(world, input);
+  },
+  onTouchPause: () => {
+    if (world.mode === 'ROOM') {
+      world.mode = 'PAUSED';
+      input.mouseDown = false;
+    }
+  },
   onMouseDown: (x, y) => {
     if (world.mode === 'MENU' || world.mode === 'PAUSED' || world.mode === 'GAME_OVER' || world.mode === 'VICTORY') {
       handleMenuClick(world, x, y, {
@@ -314,10 +324,10 @@ function render(): void {
     drawRewardScreen(ctx, world, input);
   } else if (world.mode === 'ROOM') {
     renderArena(ctx, world);
-    drawHUD(ctx, world);
+    drawHUD(ctx, world, input);
   } else if (world.mode === 'PAUSED') {
     renderArena(ctx, world);
-    drawHUD(ctx, world);
+    drawHUD(ctx, world, input);
     drawPauseMenu(ctx, world, input);
   } else if (world.mode === 'VICTORY') {
     renderBackdrop(ctx, world);

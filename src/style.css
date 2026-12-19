@@ -23,4 +23,5 @@ body {
   background: #05060f;
   box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
   cursor: crosshair;
+  touch-action: none;
 }

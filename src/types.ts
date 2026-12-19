@@ -472,6 +472,14 @@ export interface InputState {
   mouseX: number;
   mouseY: number;
   mouseDown: boolean;
+  isTouchDevice: boolean;
+  joyActive: boolean;
+  joyOriginX: number;
+  joyOriginY: number;
+  joyCurX: number;
+  joyCurY: number;
+  joyMoveX: number;
+  joyMoveY: number;
 }
 
 export interface SpawnerState {

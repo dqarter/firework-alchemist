@@ -3,9 +3,10 @@ import { getArenaTheme } from '../data/arenas';
 import { formatLevelRoman } from '../data/parts';
 import { ROOMS } from '../data/rooms';
 import { computeFireworkStats } from '../systems/firework';
+import { TOUCH_DASH_BTN, TOUCH_PAUSE_BTN } from '../systems/input';
 import { clamp } from '../systems/player';
 import { formatClock, getRoomWaveCount } from '../systems/spawner';
-import type { ElementSymbol, WorldState } from '../types';
+import type { ElementSymbol, InputState, WorldState } from '../types';
 
 export function drawElementSymbol(
   ctx: CanvasRenderingContext2D,
@@ -49,7 +50,11 @@ export function drawElementSymbol(
   ctx.restore();
 }
 
-export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void {
+export function drawHUD(
+  ctx: CanvasRenderingContext2D,
+  world: WorldState,
+  input?: InputState,
+): void {
   const p = world.player;
   const stats = computeFireworkStats(world.loadout, world.partLevels, world.passives);
 
@@ -407,6 +412,53 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
   ctx.beginPath();
   ctx.arc(mx + p.x * sx, my + p.y * sy, 3, 0, Math.PI * 2);
   ctx.fill();
+
+  // Mobil Dokunmatik Arayüz (yalnızca dokunmatik cihazda görünür)
+  if (input && input.isTouchDevice) {
+    // Sanal Joystick
+    const jx = input.joyActive ? input.joyOriginX : 140;
+    const jy = input.joyActive ? input.joyOriginY : CONFIG.HEIGHT - 165;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+    ctx.fillStyle = 'rgba(10, 14, 34, 0.42)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(jx, jy, 60, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const kx = input.joyActive ? input.joyCurX : jx;
+    const ky = input.joyActive ? input.joyCurY : jy;
+    ctx.fillStyle = 'rgba(255, 210, 125, 0.72)';
+    ctx.beginPath();
+    ctx.arc(kx, ky, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sağ alt ATIL (Dash) butonu
+    ctx.fillStyle = dashReady ? 'rgba(255, 174, 82, 0.55)' : 'rgba(60, 70, 96, 0.45)';
+    ctx.strokeStyle = dashReady ? '#ffd27d' : 'rgba(255, 255, 255, 0.3)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(TOUCH_DASH_BTN.x, TOUCH_DASH_BTN.y, TOUCH_DASH_BTN.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('ATIL', TOUCH_DASH_BTN.x, TOUCH_DASH_BTN.y);
+
+    // Sağ üst Duraklat (⏸) butonu
+    ctx.fillStyle = 'rgba(10, 14, 34, 0.65)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(TOUCH_PAUSE_BTN.x, TOUCH_PAUSE_BTN.y, TOUCH_PAUSE_BTN.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 15px monospace';
+    ctx.fillText('⏸', TOUCH_PAUSE_BTN.x, TOUCH_PAUSE_BTN.y);
+  }
 
   ctx.restore();
 }

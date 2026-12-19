@@ -6,7 +6,14 @@ export interface InputCallbacks {
   onKeyDown: (code: string, e: KeyboardEvent) => void;
   onMouseDown: (x: number, y: number) => void;
   onWheel?: (deltaY: number) => void;
+  onTouchDash?: () => void;
+  onTouchPause?: () => void;
+  isGameplayActive?: () => boolean;
 }
+
+// Mobil dokunmatik buton koordinatları (1280x720 mantıksal alan)
+export const TOUCH_DASH_BTN = { x: CONFIG.WIDTH - 115, y: CONFIG.HEIGHT - 210, r: 46 };
+export const TOUCH_PAUSE_BTN = { x: CONFIG.WIDTH - 52, y: 84, r: 24 };
 
 export function createInput(): InputState {
   return {
@@ -14,6 +21,14 @@ export function createInput(): InputState {
     mouseX: CONFIG.WIDTH / 2 + 120,
     mouseY: CONFIG.HEIGHT / 2,
     mouseDown: false,
+    isTouchDevice: false,
+    joyActive: false,
+    joyOriginX: 150,
+    joyOriginY: CONFIG.HEIGHT - 165,
+    joyCurX: 150,
+    joyCurY: CONFIG.HEIGHT - 165,
+    joyMoveX: 0,
+    joyMoveY: 0,
   };
 }
 
@@ -22,6 +37,9 @@ export function bindInput(
   input: InputState,
   callbacks: InputCallbacks,
 ): void {
+  let moveTouchId: number | null = null;
+  let aimTouchId: number | null = null;
+
   window.addEventListener('keydown', (e: KeyboardEvent) => {
     input.keys[e.code] = true;
     callbacks.onKeyDown(e.code, e);
@@ -61,8 +79,117 @@ export function bindInput(
     { passive: false },
   );
 
+  // Mobil Dokunmatik Kontroller (Sol yarı: Sanal Joystick, Sağ yarı: Nişan+Ateş, Butonlar: Dash & Duraklat)
+  canvas.addEventListener(
+    'touchstart',
+    (e: TouchEvent) => {
+      e.preventDefault();
+      input.isTouchDevice = true;
+      const playing = callbacks.isGameplayActive ? callbacks.isGameplayActive() : false;
+
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        const p = clientToLogical(canvas, t.clientX, t.clientY);
+
+        if (!playing) {
+          input.mouseX = p.x;
+          input.mouseY = p.y;
+          callbacks.onMouseDown(p.x, p.y);
+          continue;
+        }
+
+        // Duraklat butonu
+        if (Math.hypot(p.x - TOUCH_PAUSE_BTN.x, p.y - TOUCH_PAUSE_BTN.y) <= TOUCH_PAUSE_BTN.r + 12) {
+          callbacks.onTouchPause?.();
+          continue;
+        }
+
+        // Atılma (Dash) butonu
+        if (Math.hypot(p.x - TOUCH_DASH_BTN.x, p.y - TOUCH_DASH_BTN.y) <= TOUCH_DASH_BTN.r + 14) {
+          callbacks.onTouchDash?.();
+          continue;
+        }
+
+        // Sol yarı → Hareket Joystick'i
+        if (p.x < CONFIG.WIDTH * 0.48 && moveTouchId === null) {
+          moveTouchId = t.identifier;
+          input.joyActive = true;
+          input.joyOriginX = p.x;
+          input.joyOriginY = p.y;
+          input.joyCurX = p.x;
+          input.joyCurY = p.y;
+          input.joyMoveX = 0;
+          input.joyMoveY = 0;
+        } else if (aimTouchId === null) {
+          // Sağ yarı → Nişan & Otomatik Ateş
+          aimTouchId = t.identifier;
+          input.mouseX = p.x;
+          input.mouseY = p.y;
+          input.mouseDown = true;
+        }
+      }
+    },
+    { passive: false },
+  );
+
+  canvas.addEventListener(
+    'touchmove',
+    (e: TouchEvent) => {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        const p = clientToLogical(canvas, t.clientX, t.clientY);
+
+        if (t.identifier === moveTouchId) {
+          const maxR = 64;
+          const dx = p.x - input.joyOriginX;
+          const dy = p.y - input.joyOriginY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 6) {
+            const clamped = Math.min(dist, maxR);
+            input.joyCurX = input.joyOriginX + (dx / dist) * clamped;
+            input.joyCurY = input.joyOriginY + (dy / dist) * clamped;
+            input.joyMoveX = (dx / dist) * (clamped / maxR);
+            input.joyMoveY = (dy / dist) * (clamped / maxR);
+          } else {
+            input.joyCurX = input.joyOriginX;
+            input.joyCurY = input.joyOriginY;
+            input.joyMoveX = 0;
+            input.joyMoveY = 0;
+          }
+        } else if (t.identifier === aimTouchId) {
+          input.mouseX = p.x;
+          input.mouseY = p.y;
+        }
+      }
+    },
+    { passive: false },
+  );
+
+  const endTouch = (e: TouchEvent): void => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const id = e.changedTouches[i].identifier;
+      if (id === moveTouchId) {
+        moveTouchId = null;
+        input.joyActive = false;
+        input.joyMoveX = 0;
+        input.joyMoveY = 0;
+      } else if (id === aimTouchId) {
+        aimTouchId = null;
+        input.mouseDown = false;
+      }
+    }
+  };
+  canvas.addEventListener('touchend', endTouch, { passive: false });
+  canvas.addEventListener('touchcancel', endTouch, { passive: false });
+
   window.addEventListener('blur', () => {
     input.mouseDown = false;
+    input.joyActive = false;
+    input.joyMoveX = 0;
+    input.joyMoveY = 0;
+    moveTouchId = null;
+    aimTouchId = null;
     for (const k in input.keys) {
       input.keys[k] = false;
     }
@@ -76,6 +203,14 @@ export function getMoveDir(input: InputState): { x: number; y: number; moving: b
   if (input.keys['KeyS'] || input.keys['ArrowDown']) my += 1;
   if (input.keys['KeyA'] || input.keys['ArrowLeft']) mx -= 1;
   if (input.keys['KeyD'] || input.keys['ArrowRight']) mx += 1;
+
+  if (mx === 0 && my === 0 && input.joyActive) {
+    const jLen = Math.hypot(input.joyMoveX, input.joyMoveY);
+    if (jLen > 0.08) {
+      return { x: input.joyMoveX, y: input.joyMoveY, moving: true };
+    }
+  }
+
   const len = Math.hypot(mx, my);
   if (len > 0) {
     mx /= len;
