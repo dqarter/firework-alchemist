@@ -337,6 +337,7 @@ function renderUIScaled(drawFn: (uiInput: typeof input) => void): void {
 }
 
 function render(): void {
+  ctx.setTransform(world.camera.dpr, 0, 0, world.camera.dpr, 0, 0);
   if (world.mode === 'MENU') {
     const isPortraitMain =
       world.camera.portrait &&

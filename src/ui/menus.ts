@@ -75,6 +75,10 @@ function drawButton(
   ctx.restore();
 }
 
+function getPortraitMenuOffsetY(world: WorldState): number {
+  return Math.max(0, Math.round((world.camera.viewH - 960) * 0.42));
+}
+
 function getMainMenuButtons(world: WorldState): MenuButton[] {
   if (world.camera.portrait) {
     const vw = world.camera.viewW;
@@ -82,13 +86,14 @@ function getMainMenuButtons(world: WorldState): MenuButton[] {
     const bw = vw - 68;
     const half = (bw - 14) / 2;
     const leftX = cx - bw / 2;
+    const dy = getPortraitMenuOffsetY(world);
     return [
-      { id: 'play', label: '★ YENİ YIL GECESİNE BAŞLA ★', rect: { x: leftX, y: 420, w: bw, h: 64 }, primary: true },
-      { id: 'customize', label: 'USTA ÖZELLEŞTİR', rect: { x: leftX, y: 500, w: half, h: 54 } },
-      { id: 'leaderboard', label: `SKORLAR (${world.scores.length})`, rect: { x: leftX + half + 14, y: 500, w: half, h: 54 } },
-      { id: 'recipes', label: `TARİFLER (${world.discoveredRecipes.length}/${RECIPES.length})`, rect: { x: leftX, y: 568, w: half, h: 54 } },
-      { id: 'sound', label: `SES: ${world.soundEnabled ? 'AÇIK' : 'KAPALI'}`, rect: { x: leftX + half + 14, y: 568, w: half, h: 54 } },
-      { id: 'reset_tips', label: 'İPUÇLARINI SIFIRLA', rect: { x: cx - 140, y: 638, w: 280, h: 44 } },
+      { id: 'play', label: '★ YENİ YIL GECESİNE BAŞLA ★', rect: { x: leftX, y: 420 + dy, w: bw, h: 64 }, primary: true },
+      { id: 'customize', label: 'USTA ÖZELLEŞTİR', rect: { x: leftX, y: 500 + dy, w: half, h: 54 } },
+      { id: 'leaderboard', label: `SKORLAR (${world.scores.length})`, rect: { x: leftX + half + 14, y: 500 + dy, w: half, h: 54 } },
+      { id: 'recipes', label: `TARİFLER (${world.discoveredRecipes.length}/${RECIPES.length})`, rect: { x: leftX, y: 568 + dy, w: half, h: 54 } },
+      { id: 'sound', label: `SES: ${world.soundEnabled ? 'AÇIK' : 'KAPALI'}`, rect: { x: leftX + half + 14, y: 568 + dy, w: half, h: 54 } },
+      { id: 'reset_tips', label: 'İPUÇLARINI SIFIRLA', rect: { x: cx - 140, y: 638 + dy, w: 280, h: 44 } },
     ];
   }
   const cx = CONFIG.WIDTH / 2;
@@ -265,19 +270,21 @@ export function drawMainMenu(
     drawDetailedSnowman(ctx, 160, vh - 24, world.time);
     drawDetailedSnowman(ctx, vw - 160, vh - 24, world.time + 1.4);
 
+    const dy = getPortraitMenuOffsetY(world);
+
     // Merkez tam ekran 9:16 cam afiş kartı
     ctx.fillStyle = 'rgba(10, 14, 34, 0.8)';
     ctx.strokeStyle = 'rgba(255, 210, 125, 0.45)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(18, 92, vw - 36, 624, 22);
+    ctx.roundRect(18, 92 + dy, vw - 36, 624, 22);
     ctx.fill();
     ctx.stroke();
 
     // Tepe merkezde büyük parlayan Havai Fişekçi Amblemi
     ctx.save();
     const pulse = 1 + Math.sin(world.time * 4) * 0.04;
-    ctx.translate(cx, 92);
+    ctx.translate(cx, 92 + dy);
     ctx.scale(pulse, pulse);
     ctx.fillStyle = '#0c1230';
     ctx.strokeStyle = '#ffd27d';
@@ -326,13 +333,13 @@ export function drawMainMenu(
     ctx.strokeStyle = 'rgba(255, 210, 125, 0.78)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(cx - 170, 154, 340, 32, 16);
+    ctx.roundRect(cx - 170, 154 + dy, 340, 32, 16);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#ffe082';
     ctx.font = 'bold 13px monospace';
-    ctx.fillText('★ YENİ YIL GECESİ · 23:00 → 00:00 ★', cx, 170);
+    ctx.fillText('★ YENİ YIL GECESİ · 23:00 → 00:00 ★', cx, 170 + dy);
 
     // Parlayan başlık
     ctx.save();
@@ -340,12 +347,12 @@ export function drawMainMenu(
     ctx.shadowBlur = 24;
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 48px monospace';
-    ctx.fillText('HAVAİ FİŞEKÇİ', cx, 232);
+    ctx.fillText('HAVAİ FİŞEKÇİ', cx, 232 + dy);
     ctx.restore();
 
     ctx.fillStyle = '#ffd27d';
     ctx.font = 'bold 13px monospace';
-    ctx.fillText('2.5D YENİ YIL AKSİYON ROGUE-LIKE', cx, 272);
+    ctx.fillText('2.5D YENİ YIL AKSİYON ROGUE-LIKE', cx, 272 + dy);
 
     // Temiz 3 satırlık hikâye özeti (kart içine tam sığar)
     ctx.fillStyle = 'rgba(224, 234, 255, 0.9)';
@@ -355,7 +362,7 @@ export function drawMainMenu(
       '4 yuvalı tezgâhta kendi havai fişeğini tasarla,',
       'kış yaratıklarını yen ve 00:00\'ı başlat!',
     ];
-    storyMobile.forEach((line, i) => ctx.fillText(line, cx, 322 + i * 24));
+    storyMobile.forEach((line, i) => ctx.fillText(line, cx, 322 + dy + i * 24));
 
     for (const btn of getMainMenuButtons(world)) {
       drawButton(ctx, btn, pointInRect(input.mouseX, input.mouseY, btn.rect));
@@ -367,7 +374,7 @@ export function drawMainMenu(
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(cx - 210, 742, 420, 36, 18);
+    ctx.roundRect(cx - 210, 742 + dy, 420, 36, 18);
     ctx.fill();
     ctx.stroke();
 
@@ -376,13 +383,13 @@ export function drawMainMenu(
     ctx.fillText(
       `Koşular: ${world.stats.runs}  ·  Zaferler: ${world.stats.wins}  ·  En İyi: ${world.stats.bestRoom > 0 ? bestLabel : '-'}`,
       cx,
-      760,
+      760 + dy,
     );
 
     if (world.noticeTimer > 0) {
       ctx.fillStyle = '#ffe082';
       ctx.font = 'bold 14px monospace';
-      ctx.fillText(world.noticeText, cx, 804);
+      ctx.fillText(world.noticeText, cx, 804 + dy);
     }
 
     ctx.restore();

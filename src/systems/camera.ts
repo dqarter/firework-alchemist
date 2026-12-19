@@ -11,10 +11,17 @@ export function createCamera(): CameraState {
     viewW: CONFIG.WIDTH,
     viewH: CONFIG.HEIGHT,
     portrait: false,
+    dpr: 1,
     scale: 1,
     shakeMag: 0,
     shakeTimer: 0,
   };
+}
+
+export function getLogicalSize(canvas: HTMLCanvasElement): { w: number; h: number } {
+  const w = Number(canvas.dataset.viewW) || canvas.width || CONFIG.WIDTH;
+  const h = Number(canvas.dataset.viewH) || canvas.height || CONFIG.HEIGHT;
+  return { w, h };
 }
 
 export function resizeCanvas(canvas: HTMLCanvasElement, camera: CameraState): void {
@@ -22,18 +29,36 @@ export function resizeCanvas(canvas: HTMLCanvasElement, camera: CameraState): vo
   const winH = window.innerHeight;
   const isPortrait = winH > winW;
 
-  camera.portrait = isPortrait;
-  camera.viewW = isPortrait ? PORTRAIT_W : CONFIG.WIDTH;
-  camera.viewH = isPortrait ? PORTRAIT_H : CONFIG.HEIGHT;
+  // Yüksek çözünürlüklü (HiDPI / Retina) keskin çizim
+  const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 3);
 
-  if (canvas.width !== camera.viewW || canvas.height !== camera.viewH) {
-    canvas.width = camera.viewW;
-    canvas.height = camera.viewH;
+  camera.portrait = isPortrait;
+  camera.dpr = dpr;
+
+  if (isPortrait) {
+    // Mobil ekrana tam sığdır (üst/alt siyah şerit olmadan tam ekran)
+    camera.viewW = PORTRAIT_W;
+    camera.viewH = Math.max(760, Math.min(1320, Math.round(PORTRAIT_W * (winH / winW))));
+    camera.scale = winW / camera.viewW;
+    canvas.style.width = `${winW}px`;
+    canvas.style.height = `${winH}px`;
+  } else {
+    camera.viewW = CONFIG.WIDTH;
+    camera.viewH = CONFIG.HEIGHT;
+    camera.scale = Math.min(winW / camera.viewW, winH / camera.viewH);
+    canvas.style.width = `${Math.floor(camera.viewW * camera.scale)}px`;
+    canvas.style.height = `${Math.floor(camera.viewH * camera.scale)}px`;
   }
 
-  camera.scale = Math.min(winW / camera.viewW, winH / camera.viewH);
-  canvas.style.width = `${Math.floor(camera.viewW * camera.scale)}px`;
-  canvas.style.height = `${Math.floor(camera.viewH * camera.scale)}px`;
+  canvas.dataset.viewW = String(camera.viewW);
+  canvas.dataset.viewH = String(camera.viewH);
+
+  const bufW = Math.round(camera.viewW * dpr);
+  const bufH = Math.round(camera.viewH * dpr);
+  if (canvas.width !== bufW || canvas.height !== bufH) {
+    canvas.width = bufW;
+    canvas.height = bufH;
+  }
 }
 
 export function clientToLogical(
@@ -42,9 +67,10 @@ export function clientToLogical(
   clientY: number,
 ): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
+  const { w, h } = getLogicalSize(canvas);
   return {
-    x: ((clientX - rect.left) / rect.width) * canvas.width,
-    y: ((clientY - rect.top) / rect.height) * canvas.height,
+    x: ((clientX - rect.left) / rect.width) * w,
+    y: ((clientY - rect.top) / rect.height) * h,
   };
 }
 

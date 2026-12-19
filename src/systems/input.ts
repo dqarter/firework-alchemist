@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import type { InputState } from '../types';
-import { clientToLogical } from './camera';
+import { clientToLogical, getLogicalSize } from './camera';
 
 export interface InputCallbacks {
   onKeyDown: (code: string, e: KeyboardEvent) => void;
@@ -102,22 +102,24 @@ export function bindInput(
           continue;
         }
 
+        const { w: logW, h: logH } = getLogicalSize(canvas);
+
         // Duraklat butonu
-        const pauseBtn = getTouchPauseBtn(canvas.width);
+        const pauseBtn = getTouchPauseBtn(logW);
         if (Math.hypot(p.x - pauseBtn.x, p.y - pauseBtn.y) <= pauseBtn.r + 14) {
           callbacks.onTouchPause?.();
           continue;
         }
 
         // Atılma (Dash) butonu
-        const dashBtn = getTouchDashBtn(canvas.width, canvas.height);
+        const dashBtn = getTouchDashBtn(logW, logH);
         if (Math.hypot(p.x - dashBtn.x, p.y - dashBtn.y) <= dashBtn.r + 16) {
           callbacks.onTouchDash?.();
           continue;
         }
 
         // Sol yarı → Hareket Joystick'i
-        if (p.x < canvas.width * 0.48 && moveTouchId === null) {
+        if (p.x < logW * 0.48 && moveTouchId === null) {
           moveTouchId = t.identifier;
           input.joyActive = true;
           input.joyOriginX = p.x;

@@ -465,6 +465,7 @@ export interface CameraState {
   viewW: number;
   viewH: number;
   portrait: boolean;
+  dpr: number;
   scale: number;
   shakeMag: number;
   shakeTimer: number;
