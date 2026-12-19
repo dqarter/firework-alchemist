@@ -78,7 +78,14 @@ export function drawArenaWorld(
   const H = CONFIG.WORLD_HEIGHT;
 
   // 1. Etkileşimli karlı zemin (yalnızca kamera görüş alanı çizilir!)
-  drawSnowGroundLayers(ctx, world.roomIndex, world.camera.x, world.camera.y);
+  drawSnowGroundLayers(
+    ctx,
+    world.roomIndex,
+    world.camera.x,
+    world.camera.y,
+    world.camera.viewW,
+    world.camera.viewH,
+  );
 
   ctx.save();
 
@@ -299,25 +306,31 @@ export function drawRoomBanner(
   if (world.roomBannerTimer <= 0) return;
   const theme = getArenaTheme(world.roomIndex);
   const alpha = Math.min(1, world.roomBannerTimer / 0.5);
+  const vw = world.camera.viewW;
+  const compact = world.camera.portrait;
+  const bw = Math.min(520, vw - 28);
+  const bx = vw / 2 - bw / 2;
 
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  const by = compact ? 186 : 120;
+
   ctx.fillStyle = 'rgba(5, 7, 18, 0.72)';
-  ctx.fillRect(CONFIG.WIDTH / 2 - 260, 120, 520, 74);
+  ctx.fillRect(bx, by, bw, 74);
   ctx.strokeStyle = theme.accent;
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(CONFIG.WIDTH / 2 - 260, 120, 520, 74);
+  ctx.strokeRect(bx, by, bw, 74);
 
   ctx.fillStyle = theme.accent;
-  ctx.font = 'bold 24px monospace';
+  ctx.font = compact ? 'bold 18px monospace' : 'bold 24px monospace';
   const prefix = world.roomIndex > 5 ? 'BOSS' : `ODA ${world.roomIndex}`;
-  ctx.fillText(`${prefix} · ${theme.name}`, CONFIG.WIDTH / 2, 146);
+  ctx.fillText(`${prefix} · ${theme.name}`, vw / 2, by + 26);
 
   ctx.fillStyle = 'rgba(220, 232, 255, 0.85)';
-  ctx.font = '13px monospace';
-  ctx.fillText(theme.subtitle, CONFIG.WIDTH / 2, 174);
+  ctx.font = compact ? '11px monospace' : '13px monospace';
+  ctx.fillText(theme.subtitle, vw / 2, by + 54);
   ctx.restore();
 }

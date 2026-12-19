@@ -22,7 +22,13 @@ import {
   updateVictoryShow,
 } from './state';
 import { updateBoss } from './systems/boss';
-import { followCamera, resizeCanvas, updateCamera } from './systems/camera';
+import {
+  followCamera,
+  getUIScaleTransform,
+  resizeCanvas,
+  screenToUI,
+  updateCamera,
+} from './systems/camera';
 import { updateDelayedExplosions } from './systems/combat';
 import {
   spawnEnemy,
@@ -112,7 +118,10 @@ bindInput(canvas, input, {
       input.mouseDown = false;
     }
   },
-  onMouseDown: (x, y) => {
+  onMouseDown: (rawX, rawY) => {
+    const uiPos = screenToUI(world.camera, rawX, rawY);
+    const x = uiPos.x;
+    const y = uiPos.y;
     if (world.mode === 'MENU' || world.mode === 'PAUSED' || world.mode === 'GAME_OVER' || world.mode === 'VICTORY') {
       handleMenuClick(world, x, y, {
         onPlay: () => {
@@ -308,37 +317,81 @@ function update(dt: number): void {
   }
 }
 
+function renderUIScaled(drawFn: (uiInput: typeof input) => void): void {
+  const tr = getUIScaleTransform(world.camera);
+  const uiMouse = screenToUI(world.camera, input.mouseX, input.mouseY);
+  const uiInput = { ...input, mouseX: uiMouse.x, mouseY: uiMouse.y };
+  ctx.save();
+  ctx.fillStyle = '#040610';
+  ctx.fillRect(0, 0, world.camera.viewW, world.camera.viewH);
+  ctx.translate(tr.offsetX, tr.offsetY);
+  ctx.scale(tr.scale, tr.scale);
+  drawFn(uiInput);
+  ctx.restore();
+}
+
 function render(): void {
   if (world.mode === 'MENU') {
-    renderBackdrop(ctx, world);
-    renderShowEffects(ctx, world);
-    drawMainMenu(ctx, world, input);
+    renderUIScaled((uiIn) => {
+      renderBackdrop(ctx, world);
+      renderShowEffects(ctx, world);
+      drawMainMenu(ctx, world, uiIn);
+    });
   } else if (world.mode === 'KIT_SELECT') {
-    renderBackdrop(ctx, world);
-    drawKitSelect(ctx, world, input);
+    renderUIScaled((uiIn) => {
+      renderBackdrop(ctx, world);
+      drawKitSelect(ctx, world, uiIn);
+    });
   } else if (world.mode === 'WORKBENCH') {
-    renderBackdrop(ctx, world);
-    drawWorkbench(ctx, world, input);
+    renderUIScaled((uiIn) => {
+      renderBackdrop(ctx, world);
+      drawWorkbench(ctx, world, uiIn);
+    });
   } else if (world.mode === 'REWARD') {
     renderArena(ctx, world);
-    drawRewardScreen(ctx, world, input);
+    const tr = getUIScaleTransform(world.camera);
+    const uiMouse = screenToUI(world.camera, input.mouseX, input.mouseY);
+    ctx.save();
+    ctx.translate(tr.offsetX, tr.offsetY);
+    ctx.scale(tr.scale, tr.scale);
+    drawRewardScreen(ctx, world, { ...input, mouseX: uiMouse.x, mouseY: uiMouse.y });
+    ctx.restore();
   } else if (world.mode === 'ROOM') {
     renderArena(ctx, world);
     drawHUD(ctx, world, input);
   } else if (world.mode === 'PAUSED') {
     renderArena(ctx, world);
     drawHUD(ctx, world, input);
-    drawPauseMenu(ctx, world, input);
+    const tr = getUIScaleTransform(world.camera);
+    const uiMouse = screenToUI(world.camera, input.mouseX, input.mouseY);
+    ctx.save();
+    ctx.translate(tr.offsetX, tr.offsetY);
+    ctx.scale(tr.scale, tr.scale);
+    drawPauseMenu(ctx, world, { ...input, mouseX: uiMouse.x, mouseY: uiMouse.y });
+    ctx.restore();
   } else if (world.mode === 'VICTORY') {
-    renderBackdrop(ctx, world);
-    renderShowEffects(ctx, world);
-    drawEndScreen(ctx, world, input);
+    renderUIScaled((uiIn) => {
+      renderBackdrop(ctx, world);
+      renderShowEffects(ctx, world);
+      drawEndScreen(ctx, world, uiIn);
+    });
   } else if (world.mode === 'GAME_OVER') {
     renderArena(ctx, world);
-    drawEndScreen(ctx, world, input);
+    const tr = getUIScaleTransform(world.camera);
+    const uiMouse = screenToUI(world.camera, input.mouseX, input.mouseY);
+    ctx.save();
+    ctx.translate(tr.offsetX, tr.offsetY);
+    ctx.scale(tr.scale, tr.scale);
+    drawEndScreen(ctx, world, { ...input, mouseX: uiMouse.x, mouseY: uiMouse.y });
+    ctx.restore();
   }
 
+  const tr = getUIScaleTransform(world.camera);
+  ctx.save();
+  ctx.translate(tr.offsetX, tr.offsetY);
+  ctx.scale(tr.scale, tr.scale);
   drawActiveTip(ctx, world);
+  ctx.restore();
 }
 
 let lastTimestamp = 0;

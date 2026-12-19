@@ -43,10 +43,16 @@ function drawJaggedLine(
 
 function drawEclipseOverlay(ctx: CanvasRenderingContext2D, world: WorldState): void {
   if (!eclipseCtx || !world.boss || !world.boss.active || world.boss.phase !== 2) return;
+  const vw = world.camera.viewW;
+  const vh = world.camera.viewH;
+  if (eclipseCanvas.width !== vw || eclipseCanvas.height !== vh) {
+    eclipseCanvas.width = vw;
+    eclipseCanvas.height = vh;
+  }
 
-  eclipseCtx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+  eclipseCtx.clearRect(0, 0, vw, vh);
   eclipseCtx.fillStyle = 'rgba(2, 3, 10, 0.86)';
-  eclipseCtx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+  eclipseCtx.fillRect(0, 0, vw, vh);
 
   eclipseCtx.save();
   eclipseCtx.globalCompositeOperation = 'destination-out';
@@ -607,6 +613,6 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
   drawRoomBanner(ctx, world);
   if (world.transitionAlpha > 0) {
     ctx.fillStyle = `rgba(3, 4, 12, ${world.transitionAlpha.toFixed(2)})`;
-    ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+    ctx.fillRect(0, 0, world.camera.viewW, world.camera.viewH);
   }
 }

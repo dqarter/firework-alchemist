@@ -11,9 +11,13 @@ export interface InputCallbacks {
   isGameplayActive?: () => boolean;
 }
 
-// Mobil dokunmatik buton koordinatları (1280x720 mantıksal alan)
-export const TOUCH_DASH_BTN = { x: CONFIG.WIDTH - 115, y: CONFIG.HEIGHT - 210, r: 46 };
-export const TOUCH_PAUSE_BTN = { x: CONFIG.WIDTH - 52, y: 84, r: 24 };
+export function getTouchDashBtn(viewW: number, viewH: number): { x: number; y: number; r: number } {
+  return { x: viewW - 84, y: viewH - 135, r: 44 };
+}
+
+export function getTouchPauseBtn(viewW: number): { x: number; y: number; r: number } {
+  return { x: viewW - 36, y: 76, r: 22 };
+}
 
 export function createInput(): InputState {
   return {
@@ -99,19 +103,21 @@ export function bindInput(
         }
 
         // Duraklat butonu
-        if (Math.hypot(p.x - TOUCH_PAUSE_BTN.x, p.y - TOUCH_PAUSE_BTN.y) <= TOUCH_PAUSE_BTN.r + 12) {
+        const pauseBtn = getTouchPauseBtn(canvas.width);
+        if (Math.hypot(p.x - pauseBtn.x, p.y - pauseBtn.y) <= pauseBtn.r + 14) {
           callbacks.onTouchPause?.();
           continue;
         }
 
         // Atılma (Dash) butonu
-        if (Math.hypot(p.x - TOUCH_DASH_BTN.x, p.y - TOUCH_DASH_BTN.y) <= TOUCH_DASH_BTN.r + 14) {
+        const dashBtn = getTouchDashBtn(canvas.width, canvas.height);
+        if (Math.hypot(p.x - dashBtn.x, p.y - dashBtn.y) <= dashBtn.r + 16) {
           callbacks.onTouchDash?.();
           continue;
         }
 
         // Sol yarı → Hareket Joystick'i
-        if (p.x < CONFIG.WIDTH * 0.48 && moveTouchId === null) {
+        if (p.x < canvas.width * 0.48 && moveTouchId === null) {
           moveTouchId = t.identifier;
           input.joyActive = true;
           input.joyOriginX = p.x;

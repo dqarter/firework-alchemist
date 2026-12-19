@@ -462,6 +462,9 @@ export interface Star {
 export interface CameraState {
   x: number;
   y: number;
+  viewW: number;
+  viewH: number;
+  portrait: boolean;
   scale: number;
   shakeMag: number;
   shakeTimer: number;

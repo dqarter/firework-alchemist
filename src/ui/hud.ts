@@ -3,7 +3,7 @@ import { getArenaTheme } from '../data/arenas';
 import { formatLevelRoman } from '../data/parts';
 import { ROOMS } from '../data/rooms';
 import { computeFireworkStats } from '../systems/firework';
-import { TOUCH_DASH_BTN, TOUCH_PAUSE_BTN } from '../systems/input';
+import { getTouchDashBtn, getTouchPauseBtn } from '../systems/input';
 import { clamp } from '../systems/player';
 import { formatClock, getRoomWaveCount } from '../systems/spawner';
 import type { ElementSymbol, InputState, WorldState } from '../types';
@@ -57,20 +57,24 @@ export function drawHUD(
 ): void {
   const p = world.player;
   const stats = computeFireworkStats(world.loadout, world.partLevels, world.passives);
+  const vw = world.camera.viewW;
+  const vh = world.camera.viewH;
+  const compact = world.camera.portrait;
 
-  const x = 22;
-  const y = 20;
-  const w = 220;
+  const x = 18;
+  const y = 18;
+  const w = compact ? 165 : 220;
   const h = 18;
 
   ctx.save();
 
   // Sol üst cam panel (Can + Isı + Dash)
+  const panelW = compact ? 182 : 248;
   ctx.fillStyle = 'rgba(8, 11, 28, 0.72)';
   ctx.strokeStyle = 'rgba(255, 210, 125, 0.25)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(14, 12, 248, p.wetTimer > 0 ? 94 : 74, 10);
+  ctx.roundRect(12, 12, panelW, p.wetTimer > 0 ? 94 : 74, 10);
   ctx.fill();
   ctx.stroke();
 
@@ -133,13 +137,20 @@ export function drawHUD(
   const dy = hy + hh + 8;
   const dashReady = p.dashCooldown <= 0;
   const dashRatio = dashReady ? 1 : 1 - p.dashCooldown / CONFIG.DASH_COOLDOWN;
+  const dashBarW = compact ? 92 : 120;
   ctx.fillStyle = 'rgba(8, 10, 24, 0.75)';
-  ctx.fillRect(x, dy, 120, 8);
+  ctx.fillRect(x, dy, dashBarW, 8);
   ctx.fillStyle = dashReady ? '#ffd27d' : '#6c7a9c';
-  ctx.fillRect(x + 1, dy + 1, 118 * dashRatio, 6);
+  ctx.fillRect(x + 1, dy + 1, (dashBarW - 2) * dashRatio, 6);
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.font = '11px monospace';
-  ctx.fillText(dashReady ? 'ATILMA [BOŞLUK]' : 'ATILMA...', x + 128, dy + 4);
+  ctx.font = compact ? '10px monospace' : '11px monospace';
+  ctx.fillText(
+    compact
+      ? (dashReady ? 'ATIL HAZIR' : 'ATIL...')
+      : (dashReady ? 'ATILMA [BOŞLUK]' : 'ATILMA...'),
+    x + dashBarW + 8,
+    dy + 4,
+  );
 
   // Islak durumu göstergesi
   if (p.wetTimer > 0) {
@@ -191,9 +202,32 @@ export function drawHUD(
     ctx.font = '11px monospace';
     ctx.textAlign = 'left';
     ctx.fillText('[Q / Tekerlek] Fişek Değiştir', 22, CONFIG.HEIGHT - 94);
+  } else if (compact) {
+    // Mobil dikey mod: alt ortada dokunmatik kontrollerle çakışmayan kompakt fişek bandı
+    const cw = 250;
+    const ch = 28;
+    const cx = vw / 2 - cw / 2;
+    const cy = vh - 38;
+    ctx.fillStyle = 'rgba(8, 10, 24, 0.82)';
+    ctx.strokeStyle = stats.color.hex;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(cx, cy, cw, ch, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    drawElementSymbol(ctx, stats.color.symbol, cx + 16, cy + 14, 6, stats.color.hex);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(
+      `${stats.body.name} ${formatLevelRoman(world.partLevels[stats.body.id] ?? 1)} · ${stats.color.name} · ${Math.round(stats.damage)}H`,
+      cx + 28,
+      cy + 14.5,
+    );
   } else {
     const cx = 22;
-    const cy = CONFIG.HEIGHT - 74;
+    const cy = vh - 74;
     const cw = 330;
     const ch = 54;
     ctx.fillStyle = 'rgba(8, 10, 24, 0.8)';
@@ -222,7 +256,7 @@ export function drawHUD(
     );
   }
 
-  // Üst orta: Yılbaşı saat kapsülü (Boss Faz 3'te 23:59 yanıp söner)
+  // Üst orta: Yılbaşı saat kapsülü
   ctx.textAlign = 'center';
   const isPhase3 = Boolean(world.boss && world.boss.active && world.boss.phase === 3);
   const clockBlink = isPhase3 && Math.floor(world.time * 4) % 2 === 0;
@@ -230,20 +264,20 @@ export function drawHUD(
   ctx.strokeStyle = isPhase3 ? '#ff4d5a' : 'rgba(255, 210, 125, 0.45)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(CONFIG.WIDTH / 2 - 58, 10, 116, 30, 15);
+  ctx.roundRect(vw / 2 - 54, 10, 108, 30, 15);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = isPhase3 ? (clockBlink ? '#ff4d5a' : '#ffd27d') : '#ffe8a3';
-  ctx.font = 'bold 20px monospace';
-  ctx.fillText(formatClock(world.clockMinutes), CONFIG.WIDTH / 2, 26);
+  ctx.font = 'bold 19px monospace';
+  ctx.fillText(formatClock(world.clockMinutes), vw / 2, 26);
 
   // Boss can çubuğu ve faz yazısı
   if (world.boss && world.boss.active) {
-    const bw = 460;
+    const bw = compact ? vw - 36 : 460;
     const bh = 16;
-    const bx = CONFIG.WIDTH / 2 - bw / 2;
-    const by = 46;
+    const bx = vw / 2 - bw / 2;
+    const by = compact ? 96 : 46;
     ctx.fillStyle = 'rgba(8, 10, 24, 0.85)';
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
     ctx.lineWidth = 1.5;
@@ -257,21 +291,20 @@ export function drawHUD(
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 11px monospace';
     ctx.fillText(
-      `GRİNCH: YENİ YIL HIRSIZI  ·  ${Math.ceil(world.boss.hp)} / ${world.boss.maxHp}  (FAZ ${world.boss.phase})`,
-      CONFIG.WIDTH / 2,
+      `GRİNCH  ·  ${Math.ceil(world.boss.hp)} / ${world.boss.maxHp}  (FAZ ${world.boss.phase})`,
+      vw / 2,
       by + bh / 2 + 0.5,
     );
 
     if (world.boss.phaseBannerTimer > 0) {
       ctx.fillStyle = '#ffd27d';
-      ctx.font = 'bold 28px monospace';
-      ctx.fillText(world.boss.phaseBannerText, CONFIG.WIDTH / 2, 108);
+      ctx.font = compact ? 'bold 18px monospace' : 'bold 28px monospace';
+      ctx.fillText(world.boss.phaseBannerText, vw / 2, by + 44);
     }
   } else {
-    // 6 düğümlü Hades mini rota haritası (saatin hemen altında)
     const nodes = 6;
-    const spacing = 26;
-    const startX = CONFIG.WIDTH / 2 - ((nodes - 1) * spacing) / 2;
+    const spacing = compact ? 20 : 26;
+    const startX = vw / 2 - ((nodes - 1) * spacing) / 2;
     const ny = 48;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
     ctx.lineWidth = 2;
@@ -287,7 +320,7 @@ export function drawHUD(
       const isBoss = i === 6;
 
       ctx.beginPath();
-      ctx.arc(nx, ny, current ? 6 : 4.5, 0, Math.PI * 2);
+      ctx.arc(nx, ny, current ? 5.5 : 4, 0, Math.PI * 2);
       ctx.fillStyle = isBoss
         ? current
           ? '#c23bff'
@@ -304,56 +337,56 @@ export function drawHUD(
     }
   }
 
-  // Sağ üst: Oda adı ve dalga
+  // Sağ üst: Oda adı ve skor
   const totalWaves = getRoomWaveCount(world.roomIndex);
   const theme = getArenaTheme(world.roomIndex);
   ctx.textAlign = 'right';
-  ctx.font = 'bold 15px monospace';
+  ctx.font = compact ? 'bold 12px monospace' : 'bold 15px monospace';
   ctx.fillStyle = '#e6ecff';
-  const roomHeader =
-    world.boss && world.boss.active
+  const roomHeader = compact
+    ? `ODA ${Math.min(5, world.roomIndex)}/5`
+    : world.boss && world.boss.active
       ? `BOSS · ${theme.name}`
       : `ODA ${world.roomIndex}/${ROOMS.length} · ${theme.name}`;
-  ctx.fillText(roomHeader, CONFIG.WIDTH - 22, 22);
-  ctx.font = '12px monospace';
-  ctx.fillStyle = 'rgba(210, 224, 255, 0.65)';
-  const subRight =
-    world.boss && world.boss.active
+  ctx.fillText(roomHeader, vw - 18, 22);
+  ctx.font = compact ? '11px monospace' : '12px monospace';
+  ctx.fillStyle = 'rgba(210, 224, 255, 0.72)';
+  const subRight = compact
+    ? `SKOR ${world.score}`
+    : world.boss && world.boss.active
       ? `SKOR: ${world.score} · [ESC] Duraklat`
       : `Dalga ${world.spawner.waveIndex + 1}/${totalWaves} · SKOR: ${world.score} · [ESC]`;
-  ctx.fillText(subRight, CONFIG.WIDTH - 22, 42);
+  ctx.fillText(subRight, vw - 18, 40);
 
-  // Oda temizlendi yazısı
   if (world.spawner.clearBannerTimer > 0) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffd27d';
-    ctx.font = 'bold 34px monospace';
-    ctx.fillText('ODA TEMİZLENDİ!', CONFIG.WIDTH / 2, 118);
+    ctx.font = compact ? 'bold 26px monospace' : 'bold 34px monospace';
+    ctx.fillText('ODA TEMİZLENDİ!', vw / 2, 128);
   }
 
-  // Hediye kutusu yönlendirme veya bildirim
   if (world.noticeTimer > 0) {
     ctx.textAlign = 'center';
-    ctx.font = 'bold 20px monospace';
+    ctx.font = compact ? 'bold 15px monospace' : 'bold 20px monospace';
     ctx.fillStyle = '#ffe082';
-    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 76);
+    ctx.fillText(world.noticeText, vw / 2, 86);
   } else if (world.giftBox && !world.giftBox.opened) {
     ctx.textAlign = 'center';
-    ctx.font = 'bold 15px monospace';
+    ctx.font = 'bold 13px monospace';
     ctx.fillStyle = '#ffd27d';
-    ctx.fillText('Parlayan hediye kutusuna yürüyüp yeni parçanı al!', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 26);
+    ctx.fillText('Parlayan hediye kutusuna yürü!', vw / 2, vh - 26);
   } else if (world.roomDoors.length > 0) {
     ctx.textAlign = 'center';
-    ctx.font = 'bold 15px monospace';
+    ctx.font = 'bold 13px monospace';
     ctx.fillStyle = '#ffd27d';
-    ctx.fillText('Parlayan Yeni Yıl kapılarından birine yürüyüp rotanı seç!', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 26);
+    ctx.fillText('Parlayan kapılardan birine yürü!', vw / 2, vh - 26);
   }
 
-  // Sağ alt: Geniş arena Mini Radarı (oyuncu, düşmanlar, hediye kutusu, kapılar, boss)
-  const mw = 160;
-  const mh = 100;
-  const mx = CONFIG.WIDTH - mw - 20;
-  const my = CONFIG.HEIGHT - mh - 20;
+  // Sağ alt: Mini Radar (portre modda üst-sağ altına al, joystick/butonla çakışmasın)
+  const mw = compact ? 110 : 160;
+  const mh = compact ? 70 : 100;
+  const mx = vw - mw - 14;
+  const my = compact ? 116 : vh - mh - 20;
   const sx = mw / CONFIG.WORLD_WIDTH;
   const sy = mh / CONFIG.WORLD_HEIGHT;
 
@@ -365,24 +398,21 @@ export function drawHUD(
   ctx.fill();
   ctx.stroke();
 
-  // Kamera görüş dikdörtgeni
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
   ctx.lineWidth = 1;
   ctx.strokeRect(
     mx + world.camera.x * sx,
     my + world.camera.y * sy,
-    CONFIG.WIDTH * sx,
-    CONFIG.HEIGHT * sy,
+    vw * sx,
+    vh * sy,
   );
 
-  // Kapılar
   for (let i = 0; i < world.roomDoors.length; i++) {
     const d = world.roomDoors[i];
     ctx.fillStyle = d.accent;
     ctx.fillRect(mx + d.x * sx - 4, my + d.y * sy - 2, 8, 4);
   }
 
-  // Hediye kutusu
   if (world.giftBox && !world.giftBox.opened) {
     ctx.fillStyle = '#ffe082';
     ctx.beginPath();
@@ -390,7 +420,6 @@ export function drawHUD(
     ctx.fill();
   }
 
-  // Düşmanlar
   ctx.fillStyle = '#ff5768';
   for (let i = 0; i < world.enemies.length; i++) {
     const e = world.enemies[i];
@@ -399,65 +428,62 @@ export function drawHUD(
     ctx.fill();
   }
 
-  // Boss
   if (world.boss && world.boss.active) {
-    ctx.fillStyle = '#c23bff';
+    ctx.fillStyle = '#58c934';
     ctx.beginPath();
     ctx.arc(mx + world.boss.x * sx, my + world.boss.y * sy, 5, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Oyuncu
   ctx.fillStyle = '#5cff8d';
   ctx.beginPath();
   ctx.arc(mx + p.x * sx, my + p.y * sy, 3, 0, Math.PI * 2);
   ctx.fill();
 
-  // Mobil Dokunmatik Arayüz (yalnızca dokunmatik cihazda görünür)
-  if (input && input.isTouchDevice) {
-    // Sanal Joystick
-    const jx = input.joyActive ? input.joyOriginX : 140;
-    const jy = input.joyActive ? input.joyOriginY : CONFIG.HEIGHT - 165;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-    ctx.fillStyle = 'rgba(10, 14, 34, 0.42)';
+  // Mobil Dokunmatik Arayüz (portre veya dokunmatik cihazda her zaman net görünür)
+  if (input && (input.isTouchDevice || compact)) {
+    const jx = input.joyActive ? input.joyOriginX : 105;
+    const jy = input.joyActive ? input.joyOriginY : vh - 135;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fillStyle = 'rgba(10, 14, 34, 0.48)';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(jx, jy, 60, 0, Math.PI * 2);
+    ctx.arc(jx, jy, 58, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     const kx = input.joyActive ? input.joyCurX : jx;
     const ky = input.joyActive ? input.joyCurY : jy;
-    ctx.fillStyle = 'rgba(255, 210, 125, 0.72)';
+    ctx.fillStyle = 'rgba(255, 210, 125, 0.78)';
     ctx.beginPath();
     ctx.arc(kx, ky, 24, 0, Math.PI * 2);
     ctx.fill();
 
-    // Sağ alt ATIL (Dash) butonu
-    ctx.fillStyle = dashReady ? 'rgba(255, 174, 82, 0.55)' : 'rgba(60, 70, 96, 0.45)';
+    const dashBtn = getTouchDashBtn(vw, vh);
+    ctx.fillStyle = dashReady ? 'rgba(255, 174, 82, 0.62)' : 'rgba(60, 70, 96, 0.45)';
     ctx.strokeStyle = dashReady ? '#ffd27d' : 'rgba(255, 255, 255, 0.3)';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(TOUCH_DASH_BTN.x, TOUCH_DASH_BTN.y, TOUCH_DASH_BTN.r, 0, Math.PI * 2);
+    ctx.arc(dashBtn.x, dashBtn.y, dashBtn.r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 14px monospace';
-    ctx.fillText('ATIL', TOUCH_DASH_BTN.x, TOUCH_DASH_BTN.y);
+    ctx.fillText('ATIL', dashBtn.x, dashBtn.y);
 
-    // Sağ üst Duraklat (⏸) butonu
-    ctx.fillStyle = 'rgba(10, 14, 34, 0.65)';
+    const pauseBtn = getTouchPauseBtn(vw);
+    ctx.fillStyle = 'rgba(10, 14, 34, 0.72)';
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(TOUCH_PAUSE_BTN.x, TOUCH_PAUSE_BTN.y, TOUCH_PAUSE_BTN.r, 0, Math.PI * 2);
+    ctx.arc(pauseBtn.x, pauseBtn.y, pauseBtn.r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 15px monospace';
-    ctx.fillText('⏸', TOUCH_PAUSE_BTN.x, TOUCH_PAUSE_BTN.y);
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('⏸', pauseBtn.x, pauseBtn.y);
   }
 
   ctx.restore();
