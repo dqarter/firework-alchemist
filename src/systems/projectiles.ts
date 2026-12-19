@@ -93,6 +93,41 @@ export function fireWeapon(world: WorldState, input: InputState): void {
       stats,
       trailTimer: 0,
     });
+  } else if (stats.body.id === 'yildiz_sacici') {
+    // 3'lü yelpaze fişek fırlatır (her biri hasarın %58'i)
+    const pelletStats = { ...stats, damage: stats.damage * 0.58 };
+    for (const offset of [-0.22, 0, 0.22]) {
+      const a = p.angle + offset;
+      world.projectiles.push({
+        kind: 'roket',
+        x: p.x + Math.cos(a) * muzzleDist,
+        y: p.y + Math.sin(a) * muzzleDist,
+        vx: Math.cos(a) * stats.projSpeed * 1.05,
+        vy: Math.sin(a) * stats.projSpeed * 1.05,
+        radius: 4.5,
+        rangeLeft: stats.range,
+        stats: pelletStats,
+        trailTimer: 0,
+      });
+    }
+  } else if (stats.body.id === 'bumerang') {
+    const spd = stats.projSpeed * 0.95;
+    const outTime = clamp(stats.range / spd, 0.45, 0.95);
+    world.projectiles.push({
+      kind: 'bumerang',
+      x: sx,
+      y: sy,
+      vx: Math.cos(p.angle) * spd,
+      vy: Math.sin(p.angle) * spd,
+      radius: 12,
+      elapsed: 0,
+      outTime,
+      returning: false,
+      spinAngle: 0,
+      hitCooldowns: new Map(),
+      stats,
+      trailTimer: 0,
+    });
   }
 }
 
@@ -325,6 +360,85 @@ export function updateProjectiles(world: WorldState, dt: number): void {
             stats: st,
           });
           world.projectiles.splice(i, 1);
+        }
+      }
+    } else if (b.kind === 'bumerang') {
+      b.elapsed += dt;
+      b.spinAngle += dt * 18;
+
+      for (const [k, cd] of b.hitCooldowns.entries()) {
+        if (cd - dt <= 0) b.hitCooldowns.delete(k);
+        else b.hitCooldowns.set(k, cd - dt);
+      }
+
+      if (!b.returning) {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.vx *= Math.pow(0.35, dt);
+        b.vy *= Math.pow(0.35, dt);
+        if (b.elapsed >= b.outTime) {
+          b.returning = true;
+        }
+      } else {
+        const dx = world.player.x - b.x;
+        const dy = world.player.y - b.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const retSpd = st.projSpeed * 1.1;
+        b.vx = (dx / dist) * retSpd;
+        b.vy = (dy / dist) * retSpd;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        if (dist <= world.player.radius + 18 || b.elapsed >= b.outTime * 2.4) {
+          triggerExplosion(world, {
+            x: b.x,
+            y: b.y,
+            radius: st.radius * 0.9,
+            damage: st.damage * 0.85,
+            colorPart: st.color,
+            colorBonus: st.colorBonus,
+            allowSelfDamage: false,
+            allowDoubleFuse: true,
+            stats: st,
+          });
+          world.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      b.trailTimer -= dt;
+      if (b.trailTimer <= 0) {
+        b.trailTimer = 0.025;
+        addParticle(world, {
+          x: b.x,
+          y: b.y,
+          vx: (Math.random() - 0.5) * 30,
+          vy: (Math.random() - 0.5) * 30,
+          life: 0.22,
+          maxLife: 0.22,
+          r: 2.4,
+          color: hex,
+          gravity: 10,
+        });
+      }
+
+      // Geçerken tüm düşmanlara ve boss'a hasar verir (0.3 sn hedef başına bekleme)
+      const passDmg = st.damage * 0.65;
+      for (let j = world.enemies.length - 1; j >= 0; j--) {
+        const e = world.enemies[j];
+        if (e.hp <= 0 || b.hitCooldowns.has(e)) continue;
+        const rr = b.radius + e.radius;
+        if (distSq(b.x, b.y, e.x, e.y) <= rr * rr) {
+          b.hitCooldowns.set(e, 0.3);
+          damageEnemy(e, passDmg, b.x, b.y, true);
+          applyElementOnHit(world, e, passDmg, st.color, st.colorBonus, true);
+        }
+      }
+      if (world.boss && world.boss.active && !b.hitCooldowns.has(world.boss)) {
+        const rr = b.radius + world.boss.radius;
+        if (distSq(b.x, b.y, world.boss.x, world.boss.y) <= rr * rr) {
+          b.hitCooldowns.set(world.boss, 0.32);
+          damageBoss(world, passDmg, st.color, st.colorBonus, true);
         }
       }
     }

@@ -836,97 +836,102 @@ export function drawBoss(
   ctx.closePath();
 
   const flash = boss.hitFlash > 0;
-  if (flash) {
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#ffffff';
-  } else {
-    const gr = ctx.createRadialGradient(-20, -25, 10, 0, 0, boss.radius);
-    gr.addColorStop(0, '#78c832');
-    gr.addColorStop(0.65, '#3b8c24');
-    gr.addColorStop(1, '#1d4f16');
-    ctx.fillStyle = gr;
-    ctx.strokeStyle = boss.phase === 3 ? COLOR_PARTS[boss.weakness].hex : '#a6f056';
-  }
-  ctx.lineWidth = 3.5;
+  const gr = ctx.createRadialGradient(-20, -25, 10, 0, 0, boss.radius);
+  gr.addColorStop(0, '#78c832');
+  gr.addColorStop(0.65, '#3b8c24');
+  gr.addColorStop(1, '#1d4f16');
+  ctx.fillStyle = gr;
+  ctx.strokeStyle = flash
+    ? '#ffffff'
+    : boss.phase === 3
+      ? COLOR_PARTS[boss.weakness].hex
+      : '#a6f056';
+  ctx.lineWidth = flash ? 5.5 : 3.5;
   ctx.fill();
   ctx.stroke();
 
-  if (!flash) {
-    // Çalınmış kırmızı-beyaz dev Noel Baba şapkası (tepede eğik!)
-    const hatWag = Math.sin(world.time * 6) * 6;
-    ctx.fillStyle = '#d92838';
-    ctx.strokeStyle = '#ff7b89';
-    ctx.lineWidth = 2;
+  // Çalınmış kırmızı-beyaz dev Noel Baba şapkası (tepede eğik!)
+  const hatWag = Math.sin(world.time * 6) * 6;
+  ctx.fillStyle = '#d92838';
+  ctx.strokeStyle = '#ff7b89';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-58, -boss.radius + 18);
+  ctx.lineTo(58, -boss.radius + 18);
+  ctx.quadraticCurveTo(32, -boss.radius - 45, 72 + hatWag, -boss.radius - 24);
+  ctx.quadraticCurveTo(10, -boss.radius - 60, -58, -boss.radius + 18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Şapka kürk bandı & ponpon
+  ctx.fillStyle = '#f5f8ff';
+  ctx.beginPath();
+  ctx.roundRect(-64, -boss.radius + 8, 128, 20, 10);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(74 + hatWag, -boss.radius - 22, 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sinsi parlayan sarı-kırmızı Grinch gözleri
+  ctx.fillStyle = boss.phase === 3 ? '#ff3b3b' : '#ffe64d';
+  ctx.beginPath();
+  ctx.ellipse(-28, -10, 15, 9, 0.28, 0, Math.PI * 2);
+  ctx.ellipse(28, -10, 15, 9, -0.28, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Göz bebekleri (oyuncuya bakar!)
+  const look = Math.atan2(world.player.y - boss.y, world.player.x - boss.x);
+  const lx = Math.cos(look) * 5;
+  const ly = Math.sin(look) * 3;
+  ctx.fillStyle = '#140c10';
+  ctx.beginPath();
+  ctx.arc(-28 + lx, -10 + ly, 5, 0, Math.PI * 2);
+  ctx.arc(28 + lx, -10 + ly, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Kalın çatık Grinch kaşları
+  ctx.strokeStyle = '#163d12';
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-48, -28);
+  ctx.lineTo(-10, -14);
+  ctx.moveTo(48, -28);
+  ctx.lineTo(10, -14);
+  ctx.stroke();
+
+  // Küçük burun
+  ctx.fillStyle = '#245e1a';
+  ctx.beginPath();
+  ctx.ellipse(0, 8, 8, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Kulaktan kulağa sinsi çarpık Grinch sırıtışı!
+  ctx.strokeStyle = '#122e0e';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(-48, 22);
+  ctx.quadraticCurveTo(0, 56, 48, 22);
+  ctx.stroke();
+
+  // Sivri sarımsı sırıtış dişleri
+  ctx.fillStyle = '#fff9d6';
+  for (let t = -30; t <= 30; t += 15) {
     ctx.beginPath();
-    ctx.moveTo(-58, -boss.radius + 18);
-    ctx.lineTo(58, -boss.radius + 18);
-    ctx.quadraticCurveTo(32, -boss.radius - 45, 72 + hatWag, -boss.radius - 24);
-    ctx.quadraticCurveTo(10, -boss.radius - 60, -58, -boss.radius + 18);
+    ctx.moveTo(t - 5, 34 - Math.abs(t) * 0.2);
+    ctx.lineTo(t, 44 - Math.abs(t) * 0.2);
+    ctx.lineTo(t + 5, 34 - Math.abs(t) * 0.2);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
+  }
 
-    // Şapka kürk bandı & ponpon
-    ctx.fillStyle = '#f5f8ff';
+  // Hasar aldığında yüzü kaybetmeden yalnızca hafif yarı-saydam parlama
+  if (flash) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
     ctx.beginPath();
-    ctx.roundRect(-64, -boss.radius + 8, 128, 20, 10);
+    ctx.arc(0, 0, boss.radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.beginPath();
-    ctx.arc(74 + hatWag, -boss.radius - 22, 13, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Sinsi parlayan sarı-kırmızı Grinch gözleri
-    ctx.fillStyle = boss.phase === 3 ? '#ff3b3b' : '#ffe64d';
-    ctx.beginPath();
-    ctx.ellipse(-28, -10, 15, 9, 0.28, 0, Math.PI * 2);
-    ctx.ellipse(28, -10, 15, 9, -0.28, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Göz bebekleri (oyuncuya bakar!)
-    const look = Math.atan2(world.player.y - boss.y, world.player.x - boss.x);
-    const lx = Math.cos(look) * 5;
-    const ly = Math.sin(look) * 3;
-    ctx.fillStyle = '#140c10';
-    ctx.beginPath();
-    ctx.arc(-28 + lx, -10 + ly, 5, 0, Math.PI * 2);
-    ctx.arc(28 + lx, -10 + ly, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Kalın çatık Grinch kaşları
-    ctx.strokeStyle = '#163d12';
-    ctx.lineWidth = 8;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-48, -28);
-    ctx.lineTo(-10, -14);
-    ctx.moveTo(48, -28);
-    ctx.lineTo(10, -14);
-    ctx.stroke();
-
-    // Küçük burun
-    ctx.fillStyle = '#245e1a';
-    ctx.beginPath();
-    ctx.ellipse(0, 8, 8, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Kulaktan kulağa sinsi çarpık Grinch sırıtışı!
-    ctx.strokeStyle = '#122e0e';
-    ctx.lineWidth = 4.5;
-    ctx.beginPath();
-    ctx.moveTo(-48, 22);
-    ctx.quadraticCurveTo(0, 56, 48, 22);
-    ctx.stroke();
-
-    // Sivri sarımsı sırıtış dişleri
-    ctx.fillStyle = '#fff9d6';
-    for (let t = -30; t <= 30; t += 15) {
-      ctx.beginPath();
-      ctx.moveTo(t - 5, 34 - Math.abs(t) * 0.2);
-      ctx.lineTo(t, 44 - Math.abs(t) * 0.2);
-      ctx.lineTo(t + 5, 34 - Math.abs(t) * 0.2);
-      ctx.closePath();
-      ctx.fill();
-    }
   }
 
   ctx.restore();

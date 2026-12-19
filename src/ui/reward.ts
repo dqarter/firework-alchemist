@@ -101,6 +101,18 @@ function getCardPills(card: RewardCard): Pill[] {
         { text: 'ÇOKLU VURUŞ', color: '#4ce08a' },
       ];
     }
+    if (def.id === 'yildiz_sacici') {
+      return [
+        { text: '3× YELPAZE', color: '#ffae52' },
+        { text: 'YAKINDA YIKICI', color: '#4ce08a' },
+      ];
+    }
+    if (def.id === 'bumerang') {
+      return [
+        { text: 'GİDİP DÖNER', color: '#5ce1ff' },
+        { text: 'DELİCİ YILDIZ', color: '#ffd27d' },
+      ];
+    }
     return [{ text: 'DÜZ & HIZLI', color: '#ffd27d' }];
   }
   if (def.slot === 'powder') {

@@ -1,6 +1,6 @@
 export type SlotType = 'body' | 'powder' | 'fuse' | 'color';
 
-export type BodyPartId = 'roket' | 'mortar' | 'topac';
+export type BodyPartId = 'roket' | 'mortar' | 'topac' | 'yildiz_sacici' | 'bumerang';
 export type PowderPartId = 'hafif' | 'standart' | 'agir';
 export type FusePartId = 'kisa' | 'uzun' | 'cift';
 export type ColorPartId = 'kirmizi' | 'mavi' | 'mor';
@@ -300,7 +300,27 @@ export interface TopacProjectile {
   trailTimer: number;
 }
 
-export type Projectile = RoketProjectile | MortarProjectile | TopacProjectile;
+export interface BoomerangProjectile {
+  kind: 'bumerang';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  elapsed: number;
+  outTime: number;
+  returning: boolean;
+  spinAngle: number;
+  hitCooldowns: Map<object, number>;
+  stats: FireworkStats;
+  trailTimer: number;
+}
+
+export type Projectile =
+  | RoketProjectile
+  | MortarProjectile
+  | TopacProjectile
+  | BoomerangProjectile;
 
 export interface EnemyProjectile {
   x: number;

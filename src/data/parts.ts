@@ -47,6 +47,24 @@ export const BODY_PARTS: Record<BodyPartId, BodyPartDef> = {
     fireRateMult: 1.0,
     rangeMult: 0.6,
   },
+  yildiz_sacici: {
+    id: 'yildiz_sacici',
+    slot: 'body',
+    name: 'Yıldız Saçıcı',
+    desc: 'Tek atışta 3\'lü yelpaze fişek fırlatır. Yakında yıkıcı.',
+    radiusMult: 0.78,
+    fireRateMult: 0.9,
+    rangeMult: 0.75,
+  },
+  bumerang: {
+    id: 'bumerang',
+    slot: 'body',
+    name: 'Bumerang',
+    desc: 'İleri uçup sana geri döner, yolundaki herkesi biçip patlar.',
+    radiusMult: 1.1,
+    fireRateMult: 0.85,
+    rangeMult: 1.05,
+  },
 };
 
 export const POWDER_PARTS: Record<PowderPartId, PowderPartDef> = {
@@ -136,7 +154,13 @@ export const COLOR_PARTS: Record<ColorPartId, ColorPartDef> = {
   },
 };
 
-export const BODY_IDS: readonly BodyPartId[] = ['roket', 'mortar', 'topac'];
+export const BODY_IDS: readonly BodyPartId[] = [
+  'roket',
+  'mortar',
+  'topac',
+  'yildiz_sacici',
+  'bumerang',
+];
 export const POWDER_IDS: readonly PowderPartId[] = ['hafif', 'standart', 'agir'];
 export const FUSE_IDS: readonly FusePartId[] = ['kisa', 'uzun', 'cift'];
 export const COLOR_IDS: readonly ColorPartId[] = ['kirmizi', 'mavi', 'mor'];

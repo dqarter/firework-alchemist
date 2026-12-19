@@ -5,7 +5,6 @@ import { drawPlayerPreview } from '../renderEntities';
 import { drawDetailedSnowman, drawGrandPine } from '../renderProps';
 import { saveCosmetics } from '../storage';
 import { computeFireworkStats } from '../systems/firework';
-import { formatClock } from '../systems/spawner';
 import type { HatStyle, InputState, WorldState } from '../types';
 import { drawElementSymbol } from './hud';
 
@@ -603,34 +602,55 @@ export function drawEndScreen(
   }
 
   ctx.save();
-  ctx.fillStyle = 'rgba(4, 6, 16, 0.82)';
+  ctx.fillStyle = 'rgba(4, 6, 16, 0.86)';
   ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+  if (isVictory) {
+    drawGrandPine(ctx, 155, CONFIG.HEIGHT - 36, 1.75, world.time, 2);
+    drawGrandPine(ctx, CONFIG.WIDTH - 155, CONFIG.HEIGHT - 36, 1.75, world.time, 5);
+  }
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   ctx.fillStyle = isVictory ? '#ffd27d' : '#ff5768';
-  ctx.font = 'bold 54px monospace';
-  ctx.fillText(isVictory ? 'MUTLU YILLAR!' : 'KARANLIK KAZANDI', CONFIG.WIDTH / 2, 174);
+  ctx.font = 'bold 48px monospace';
+  ctx.fillText(isVictory ? '★ MUTLU YILLAR! ★' : 'SAAT 23:59\'DA DONDU', CONFIG.WIDTH / 2, 114);
 
-  ctx.fillStyle = 'rgba(220, 232, 255, 0.86)';
-  ctx.font = '18px monospace';
-  ctx.fillText(
-    isVictory
-      ? `Saat ${formatClock(world.clockMinutes)} — Grinch yenildi, Yeni Yıl kurtuldu!`
-      : `Ulaşılan Oda: ${world.roomIndex > 5 ? 'BOSS: GRİNCH' : `${world.roomIndex}/5`}  ·  Saat: ${formatClock(world.clockMinutes)}`,
-    CONFIG.WIDTH / 2,
-    240,
-  );
+  // Hikâye tadında Bitiş Epiloğu kutusu
+  const storyX = CONFIG.WIDTH / 2 - 360;
+  const storyY = 158;
+  ctx.fillStyle = isVictory ? 'rgba(24, 28, 56, 0.94)' : 'rgba(24, 14, 28, 0.92)';
+  ctx.strokeStyle = isVictory ? '#ffd27d' : '#ff5768';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(storyX, storyY, 720, 124, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = isVictory ? '#fff3d6' : 'rgba(240, 215, 225, 0.9)';
+  ctx.font = '14px monospace';
+  const epilogue = isVictory
+    ? [
+        'Saat tam 00:00\'ı vurduğunda, kendi ellerinle tasarladığın havai fişekler',
+        'Grinch\'in karanlığını paramparça etti. Çalınan tüm hediyeler karlı meydanlara',
+        'geri yağdı, şehrin pencerelerinde sıcak ışıklar yandı ve Yeni Yıl başladı!',
+      ]
+    : [
+        'Grinch\'in karanlığı gece yarısını durdurdu, saat 23:59\'da takılı kaldı...',
+        'Ama atölyende hâlâ taze barut ve umut var.',
+        'Yeni bir fişek tasarla ve Yeni Yıl\'ı kurtarmak için tekrar gökyüzüne çık!',
+      ];
+  epilogue.forEach((line, i) => ctx.fillText(line, CONFIG.WIDTH / 2, storyY + 34 + i * 28));
 
   // Özet istatistik kutusu
-  const bx = CONFIG.WIDTH / 2 - 260;
-  const by = 296;
-  ctx.fillStyle = 'rgba(14, 18, 38, 0.92)';
+  const bx = CONFIG.WIDTH / 2 - 280;
+  const by = 304;
+  ctx.fillStyle = 'rgba(14, 18, 38, 0.94)';
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(bx, by, 520, 148, 12);
+  ctx.roundRect(bx, by, 560, 152, 12);
   ctx.fill();
   ctx.stroke();
 
@@ -644,7 +664,7 @@ export function drawEndScreen(
   ctx.fillStyle = '#ffffff';
   ctx.font = '15px monospace';
   ctx.fillText(`Koşu Süresi: ${timeStr}  ·  Yok Edilen: ${world.kills}`, CONFIG.WIDTH / 2, by + 68);
-  ctx.fillText(`Toplanan Parça: ${world.ownedParts.length} / 12  ·  Tarifler: ${world.discoveredRecipes.length}/${RECIPES.length}`, CONFIG.WIDTH / 2, by + 102);
+  ctx.fillText(`Toplanan Parça: ${world.ownedParts.length} / 14  ·  Tarifler: ${world.discoveredRecipes.length}/${RECIPES.length}`, CONFIG.WIDTH / 2, by + 102);
   ctx.fillStyle = '#4ce08a';
   ctx.font = 'bold 13px monospace';
   ctx.fillText('✓ Skorun Skor Tablosuna kaydedildi!', CONFIG.WIDTH / 2, by + 132);

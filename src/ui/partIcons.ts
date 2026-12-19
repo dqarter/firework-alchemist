@@ -110,6 +110,49 @@ export function drawPartIcon(
     ctx.arc(0, 0, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  } else if (partId === 'yildiz_sacici') {
+    // 3'lü yelpaze fişek saçıcı
+    for (const ang of [-0.35, 0, 0.35]) {
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-10, 0);
+      ctx.lineTo(13, 0);
+      ctx.stroke();
+      ctx.fillStyle = '#ffe082';
+      ctx.beginPath();
+      ctx.arc(15, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#d93848';
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-16, -7, 12, 14, 3);
+    ctx.fill();
+    ctx.stroke();
+  } else if (partId === 'bumerang') {
+    // Altın-neon 4 kollu yılbaşı bumerang yıldızı
+    ctx.strokeStyle = '#ffd27d';
+    ctx.fillStyle = accentHex;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const r = i % 2 === 0 ? 17 : 6;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
   } else if (partId === 'hafif') {
     // Hızlı altın kıvılcım barut tüpü
     ctx.fillStyle = '#243456';

@@ -55,19 +55,22 @@ function getEquippedId(world: WorldState, slot: SlotType): AnyPartId {
 function getInventoryButtons(world: WorldState): InvButton[] {
   const buttons: InvButton[] = [];
   const startX = 486;
+  const totalW = CONFIG.WIDTH - startX - 56;
   const rowH = 104;
   const startY = 128;
 
   for (let row = 0; row < SLOT_ORDER.length; row++) {
     const slot = SLOT_ORDER[row];
     const allInSlot = getSlotIds(slot);
+    const gap = 10;
+    const cardW = Math.floor((totalW - gap * (allInSlot.length - 1)) / allInSlot.length);
     const y = startY + row * rowH;
     for (let col = 0; col < allInSlot.length; col++) {
       const partId = allInSlot[col];
       buttons.push({
         partId,
         owned: world.ownedParts.includes(partId),
-        rect: { x: startX + col * 246, y: y + 6, w: 232, h: 78 },
+        rect: { x: startX + col * (cardW + gap), y: y + 6, w: cardW, h: 78 },
       });
     }
   }
@@ -139,7 +142,7 @@ export function drawWorkbench(
   ctx.fillStyle = '#ffd27d';
   ctx.font = 'bold 13px monospace';
   ctx.fillText('1. TAKILI FİŞEĞİN (4 YUVA)', 56, 110);
-  ctx.fillText(`2. PARÇA ENVANTERİ (${world.ownedParts.length}/12 AÇIK)`, 486, 110);
+  ctx.fillText(`2. PARÇA ENVANTERİ (${world.ownedParts.length}/14 AÇIK)`, 486, 110);
 
   // SOL: 4 Yuva (sağdaki satırlarla birebir hizalı + bağlantı çizgisi)
   const startY = 128;
@@ -214,10 +217,10 @@ export function drawWorkbench(
 
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(170, 185, 220, 0.35)';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText('🔒 KİLİTLİ PARÇA', btn.rect.x + btn.rect.w / 2, btn.rect.y + 30);
-      ctx.font = '11px monospace';
-      ctx.fillText('Hediye kapısından kazan', btn.rect.x + btn.rect.w / 2, btn.rect.y + 52);
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('🔒 KİLİTLİ', btn.rect.x + btn.rect.w / 2, btn.rect.y + 32);
+      ctx.font = '10px monospace';
+      ctx.fillText('Hediye kapısı', btn.rect.x + btn.rect.w / 2, btn.rect.y + 52);
       ctx.textAlign = 'left';
       continue;
     }
@@ -242,17 +245,22 @@ export function drawWorkbench(
     ctx.fill();
     ctx.stroke();
 
-    drawPartIcon(ctx, btn.partId, btn.rect.x + 30, btn.rect.y + 39, 18, accent);
+    const compact = btn.rect.w < 170;
+    drawPartIcon(ctx, btn.partId, btn.rect.x + (compact ? 22 : 30), btn.rect.y + 39, compact ? 14 : 18, accent);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 15px monospace';
-    ctx.fillText(`${def.name} ${formatLevelRoman(lvl)}`, btn.rect.x + 56, btn.rect.y + 26);
+    ctx.font = compact ? 'bold 12px monospace' : 'bold 15px monospace';
+    ctx.fillText(
+      `${def.name} ${formatLevelRoman(lvl)}`,
+      btn.rect.x + (compact ? 40 : 56),
+      btn.rect.y + 26,
+    );
 
     ctx.fillStyle = equipped ? '#ffd27d' : hover ? '#5ce1ff' : 'rgba(190, 206, 240, 0.72)';
-    ctx.font = 'bold 11px monospace';
+    ctx.font = 'bold 10px monospace';
     ctx.fillText(
-      equipped ? '★ TAKILI' : 'TAKMAK İÇİN TIKLA',
-      btn.rect.x + 56,
+      equipped ? '★ TAKILI' : 'TIKLA TAK',
+      btn.rect.x + (compact ? 40 : 56),
       btn.rect.y + 52,
     );
   }

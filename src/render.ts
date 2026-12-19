@@ -527,6 +527,29 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
       ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    } else if (b.kind === 'bumerang') {
+      // Dönen parlayan 4 kollu Yılbaşı Bumerang Yıldızı
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.spinAngle);
+      ctx.fillStyle = hex;
+      ctx.strokeStyle = '#ffe082';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        const r = k % 2 === 0 ? 15 : 5.5;
+        if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
   }
 
