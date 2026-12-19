@@ -1,6 +1,9 @@
 import { CONFIG } from '../config';
+import { formatLevelRoman } from '../data/parts';
+import { ROOMS } from '../data/rooms';
 import { computeFireworkStats } from '../systems/firework';
 import { clamp } from '../systems/player';
+import { formatClock, getRoomWaveCount } from '../systems/spawner';
 import type { ElementSymbol, WorldState } from '../types';
 
 export function drawElementSymbol(
@@ -70,6 +73,7 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 12px monospace';
   ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
   ctx.fillText(`CAN ${Math.ceil(p.hp)} / ${p.maxHp}`, x + 8, y + h / 2 + 0.5);
 
   // Isı çubuğu (%80 üstü titrer)
@@ -110,94 +114,76 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
   ctx.font = '11px monospace';
   ctx.fillText(dashReady ? 'ATILMA [BOŞLUK]' : 'ATILMA...', x + 128, dy + 4);
 
-  // Sol alt: Aktif fişek kartı (STAGE2_TEMP 1-4 değiştirme)
+  // Sol alt: Aktif fişek kartı
   const cx = 22;
-  const cy = CONFIG.HEIGHT - 96;
-  const cw = 365;
-  const ch = 76;
-  ctx.fillStyle = 'rgba(8, 10, 24, 0.82)';
+  const cy = CONFIG.HEIGHT - 74;
+  const cw = 330;
+  const ch = 54;
+  ctx.fillStyle = 'rgba(8, 10, 24, 0.8)';
   ctx.strokeStyle = stats.color.hex;
   ctx.lineWidth = 1.5;
-  ctx.fillRect(cx, cy, cw, ch);
-  ctx.strokeRect(cx, cy, cw, ch);
+  ctx.beginPath();
+  ctx.roundRect(cx, cy, cw, ch, 8);
+  ctx.fill();
+  ctx.stroke();
 
-  drawElementSymbol(ctx, stats.color.symbol, cx + 22, cy + 24, 9, stats.color.hex);
+  drawElementSymbol(ctx, stats.color.symbol, cx + 22, cy + 27, 9, stats.color.hex);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 13px monospace';
-  ctx.textAlign = 'left';
+  ctx.font = 'bold 12px monospace';
   ctx.fillText(
-    `[1] ${stats.body.name}  [2] ${stats.powder.name}  [3] ${stats.fuse.name}  [4] ${stats.color.name}`,
-    cx + 40,
-    cy + 24,
+    `${stats.body.name} ${formatLevelRoman(world.partLevels[stats.body.id] ?? 1)} · ${stats.powder.name} · ${stats.fuse.name} · ${stats.color.name}`,
+    cx + 38,
+    cy + 20,
+  );
+  ctx.fillStyle = 'rgba(210, 224, 255, 0.75)';
+  ctx.font = '11px monospace';
+  ctx.fillText(
+    `Hasar ${Math.round(stats.damage)} · ${stats.fireRate.toFixed(1)}/s · Isı +${stats.heatPerShot}`,
+    cx + 38,
+    cy + 39,
   );
 
-  ctx.fillStyle = 'rgba(220, 232, 255, 0.8)';
-  ctx.font = '12px monospace';
-  ctx.fillText(
-    `Hasar:${Math.round(stats.damage)}  Hız:${stats.fireRate.toFixed(1)}/s  Isı:+${stats.heatPerShot}  Yarıçap:${Math.round(stats.radius)}`,
-    cx + 14,
-    cy + 54,
-  );
-
-  // Üst orta: Saat
+  // Üst orta: Oyun saati
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-  ctx.font = 'bold 18px monospace';
-  ctx.fillText('23:00', CONFIG.WIDTH / 2, 28);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText(formatClock(world.clockMinutes), CONFIG.WIDTH / 2, 28);
 
-  // Sağ üst: Öldürülen Gölgecik sayısı
+  // Sağ üst: Oda ve dalga
+  const totalWaves = getRoomWaveCount(world.roomIndex);
   ctx.textAlign = 'right';
-  ctx.font = 'bold 14px monospace';
+  ctx.font = 'bold 15px monospace';
   ctx.fillStyle = '#e6ecff';
-  ctx.fillText(`GÖLGECİK: ${world.kills}`, CONFIG.WIDTH - 22, 28);
+  ctx.fillText(
+    `ODA ${world.roomIndex}/${ROOMS.length} · DALGA ${world.spawner.waveIndex + 1}/${totalWaves}`,
+    CONFIG.WIDTH - 22,
+    24,
+  );
+  ctx.font = '12px monospace';
+  ctx.fillStyle = 'rgba(210, 224, 255, 0.65)';
+  ctx.fillText('[ESC] Duraklat', CONFIG.WIDTH - 22, 44);
 
-  if (world.noticeTimer > 0) {
+  // Oda temizlendi yazısı
+  if (world.spawner.clearBannerTimer > 0) {
     ctx.textAlign = 'center';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillStyle = '#ffe082';
-    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 68);
+    ctx.fillStyle = '#ffd27d';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText('ODA TEMİZLENDİ!', CONFIG.WIDTH / 2, 118);
   }
 
-  ctx.textAlign = 'right';
-  ctx.font = '12px monospace';
-  ctx.fillStyle = 'rgba(220, 230, 255, 0.55)';
-  ctx.fillText(
-    '1-4: Parça Değiştir (Test)  ·  WASD + Fare + Boşluk',
-    CONFIG.WIDTH - 22,
-    CONFIG.HEIGHT - 16,
-  );
+  // Hediye kutusu yönlendirme veya bildirim
+  if (world.noticeTimer > 0) {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 20px monospace';
+    ctx.fillStyle = '#ffe082';
+    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 76);
+  } else if (world.giftBox && !world.giftBox.opened) {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 15px monospace';
+    ctx.fillStyle = '#ffd27d';
+    ctx.fillText('Parlayan hediye kutusuna yürüyüp yeni parçanı al!', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 26);
+  }
 
-  ctx.restore();
-}
-
-export function drawDeadOverlay(
-  ctx: CanvasRenderingContext2D,
-  world: WorldState,
-): void {
-  ctx.save();
-  ctx.fillStyle = 'rgba(4, 5, 14, 0.72)';
-  ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ff5768';
-  ctx.font = 'bold 52px monospace';
-  ctx.fillText('KARANLIK KAZANDI', CONFIG.WIDTH / 2, CONFIG.HEIGHT / 2 - 42);
-
-  ctx.fillStyle = '#e6ecff';
-  ctx.font = '20px monospace';
-  ctx.fillText(
-    `Yok Edilen Gölgecik: ${world.kills}`,
-    CONFIG.WIDTH / 2,
-    CONFIG.HEIGHT / 2 + 10,
-  );
-
-  ctx.fillStyle = '#ffd27d';
-  ctx.font = 'bold 18px monospace';
-  ctx.fillText(
-    'Yeniden başlamak için [BOŞLUK], [R] veya Tıkla',
-    CONFIG.WIDTH / 2,
-    CONFIG.HEIGHT / 2 + 64,
-  );
   ctx.restore();
 }

@@ -75,6 +75,16 @@ export interface FireworkStats {
   colorBonus: number;
 }
 
+export type KitId = 'cirak' | 'topcu' | 'topacci';
+
+export interface KitDef {
+  readonly id: KitId;
+  readonly name: string;
+  readonly recommended?: boolean;
+  readonly desc: string;
+  readonly loadout: FireworkLoadout;
+}
+
 export type EnemyTypeId = 'golgecik';
 
 export interface EnemyDef {
@@ -87,6 +97,16 @@ export interface EnemyDef {
   readonly color: string;
   readonly stroke: string;
   readonly eyeColor: string;
+}
+
+export interface WaveEntry {
+  readonly type: EnemyTypeId;
+  readonly count: number;
+}
+
+export interface RoomDef {
+  readonly id: number;
+  readonly waves: readonly (readonly WaveEntry[])[];
 }
 
 export interface Player {
@@ -235,6 +255,29 @@ export interface HealPickup {
   phase: number;
 }
 
+export interface GiftBox {
+  x: number;
+  y: number;
+  radius: number;
+  partId: AnyPartId;
+  isUpgrade: boolean;
+  opened: boolean;
+  openDelay: number;
+  pulse: number;
+}
+
+export type RewardCardKind = 'new_part' | 'upgrade_part' | 'heal' | 'cooler';
+
+export interface RewardCard {
+  kind: RewardCardKind;
+  partId?: AnyPartId;
+  slot?: SlotType;
+  title: string;
+  subtitle: string;
+  desc: string;
+  accent: string;
+}
+
 export interface Particle {
   x: number;
   y: number;
@@ -275,18 +318,43 @@ export interface InputState {
   mouseDown: boolean;
 }
 
-export type GamePhase = 'PLAYING' | 'DEAD';
+export interface SpawnerState {
+  waveIndex: number;
+  spawnQueue: EnemyTypeId[];
+  spawnCooldown: number;
+  waveBreakTimer: number;
+  roomCleared: boolean;
+  clearBannerTimer: number;
+}
+
+export type GameStateMode =
+  | 'MENU'
+  | 'KIT_SELECT'
+  | 'WORKBENCH'
+  | 'ROOM'
+  | 'REWARD'
+  | 'PAUSED'
+  | 'VICTORY'
+  | 'GAME_OVER';
 
 export interface WorldState {
-  phase: GamePhase;
+  mode: GameStateMode;
   time: number;
+  runTime: number;
+  roomIndex: number; // 1..5
+  clockMinutes: number; // 0 -> 23:00, 50 -> 23:50, 60 -> 00:00
   kills: number;
-  spawnTimer: number;
+  selectedKit: KitId;
+  soundEnabled: boolean;
   noticeText: string;
   noticeTimer: number;
   player: Player;
   loadout: FireworkLoadout;
+  ownedParts: AnyPartId[];
   partLevels: PartLevels;
+  spawner: SpawnerState;
+  giftBox: GiftBox | null;
+  rewardChoices: RewardCard[];
   projectiles: Projectile[];
   delayedExplosions: DelayedExplosion[];
   explosions: ExplosionEffect[];

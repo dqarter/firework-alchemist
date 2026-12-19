@@ -140,3 +140,25 @@ export const BODY_IDS: readonly BodyPartId[] = ['roket', 'mortar', 'topac'];
 export const POWDER_IDS: readonly PowderPartId[] = ['hafif', 'standart', 'agir'];
 export const FUSE_IDS: readonly FusePartId[] = ['kisa', 'uzun', 'cift'];
 export const COLOR_IDS: readonly ColorPartId[] = ['kirmizi', 'mavi', 'mor'];
+
+export const ALL_PART_IDS: readonly (
+  | BodyPartId
+  | PowderPartId
+  | FusePartId
+  | ColorPartId
+)[] = [...BODY_IDS, ...POWDER_IDS, ...FUSE_IDS, ...COLOR_IDS];
+
+export function getPartDef(
+  id: BodyPartId | PowderPartId | FusePartId | ColorPartId,
+): BodyPartDef | PowderPartDef | FusePartDef | ColorPartDef {
+  if (id in BODY_PARTS) return BODY_PARTS[id as BodyPartId];
+  if (id in POWDER_PARTS) return POWDER_PARTS[id as PowderPartId];
+  if (id in FUSE_PARTS) return FUSE_PARTS[id as FusePartId];
+  return COLOR_PARTS[id as ColorPartId];
+}
+
+export function formatLevelRoman(lvl: number): string {
+  if (lvl >= 3) return 'III';
+  if (lvl === 2) return 'II';
+  return 'I';
+}

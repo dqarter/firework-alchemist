@@ -62,30 +62,6 @@ export function spawnEnemy(
   });
 }
 
-export function updateSpawns(world: WorldState, dt: number): void {
-  world.spawnTimer -= dt;
-  if (world.spawnTimer <= 0) {
-    const total = world.enemies.length + world.spawns.length;
-    if (total < CONFIG.STAGE1_MAX_ENEMIES) {
-      queueEdgeSpawn(world, 'golgecik');
-    }
-    const diff = Math.min(
-      world.time * 0.015,
-      CONFIG.STAGE1_INITIAL_SPAWN_INTERVAL - CONFIG.STAGE1_MIN_SPAWN_INTERVAL,
-    );
-    world.spawnTimer = CONFIG.STAGE1_INITIAL_SPAWN_INTERVAL - diff;
-  }
-
-  for (let i = world.spawns.length - 1; i >= 0; i--) {
-    const s = world.spawns[i];
-    s.timer -= dt;
-    if (s.timer <= 0) {
-      spawnEnemy(world, s.typeId, s.x, s.y);
-      world.spawns.splice(i, 1);
-    }
-  }
-}
-
 export function updateEnemies(world: WorldState, dt: number): void {
   const p = world.player;
 

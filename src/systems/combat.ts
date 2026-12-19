@@ -143,7 +143,7 @@ export function triggerExplosion(world: WorldState, opts: ExplosionOptions): voi
     }
   }
 
-  if (allowSelfDamage && world.phase === 'PLAYING') {
+  if (allowSelfDamage && world.mode === 'ROOM') {
     const p = world.player;
     const selfHitDist = radius + p.radius;
     if (distSq(x, y, p.x, p.y) <= selfHitDist * selfHitDist) {

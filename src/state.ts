@@ -1,0 +1,349 @@
+import { CONFIG } from './config';
+import { KITS } from './data/kits';
+import {
+  ALL_PART_IDS,
+  COLOR_PARTS,
+  formatLevelRoman,
+  getPartDef,
+  SLOT_LABELS,
+} from './data/parts';
+import { ROOMS } from './data/rooms';
+import { loadLastKit, loadSoundEnabled, saveLastKit, saveSoundEnabled } from './storage';
+import { createCamera } from './systems/camera';
+import { spawnExplosionParticles } from './systems/particles';
+import { createPlayer, distSq } from './systems/player';
+import { ARENA_CENTER, createSpawnerState, startRoomWaves } from './systems/spawner';
+import type {
+  AnyPartId,
+  BodyPartId,
+  ColorPartId,
+  FusePartId,
+  KitId,
+  PowderPartId,
+  RewardCard,
+  Star,
+  WorldState,
+} from './types';
+
+function createStars(): Star[] {
+  const list: Star[] = [];
+  for (let i = 0; i < 95; i++) {
+    list.push({
+      x: Math.random() * CONFIG.WIDTH,
+      y: Math.random() * CONFIG.HEIGHT,
+      r: 0.7 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.2 + Math.random() * 2.2,
+    });
+  }
+  return list;
+}
+
+export function createInitialWorld(): WorldState {
+  const lastKit = loadLastKit();
+  const kit = KITS.find((k) => k.id === lastKit) ?? KITS[0];
+  return {
+    mode: 'MENU',
+    time: 0,
+    runTime: 0,
+    roomIndex: 1,
+    clockMinutes: 0,
+    kills: 0,
+    selectedKit: kit.id,
+    soundEnabled: loadSoundEnabled(),
+    noticeText: '',
+    noticeTimer: 0,
+    player: createPlayer(),
+    loadout: { ...kit.loadout },
+    ownedParts: [
+      kit.loadout.body,
+      kit.loadout.powder,
+      kit.loadout.fuse,
+      kit.loadout.color,
+    ],
+    partLevels: {
+      [kit.loadout.body]: 1,
+      [kit.loadout.powder]: 1,
+      [kit.loadout.fuse]: 1,
+      [kit.loadout.color]: 1,
+    },
+    spawner: createSpawnerState(),
+    giftBox: null,
+    rewardChoices: [],
+    projectiles: [],
+    delayedExplosions: [],
+    explosions: [],
+    lightningBolts: [],
+    enemies: [],
+    enemyProjectiles: [],
+    spawns: [],
+    pickups: [],
+    particles: [],
+    dashGhosts: [],
+    stars: createStars(),
+    camera: createCamera(),
+  };
+}
+
+export function clearArenaEntities(world: WorldState): void {
+  world.projectiles.length = 0;
+  world.delayedExplosions.length = 0;
+  world.explosions.length = 0;
+  world.lightningBolts.length = 0;
+  world.enemies.length = 0;
+  world.enemyProjectiles.length = 0;
+  world.spawns.length = 0;
+  world.pickups.length = 0;
+  world.dashGhosts.length = 0;
+  world.giftBox = null;
+}
+
+export function startRunWithKit(world: WorldState, kitId: KitId): void {
+  const kit = KITS.find((k) => k.id === kitId) ?? KITS[0];
+  world.selectedKit = kit.id;
+  saveLastKit(kit.id);
+
+  clearArenaEntities(world);
+  world.particles.length = 0;
+  world.player = createPlayer();
+  world.runTime = 0;
+  world.roomIndex = 1;
+  world.clockMinutes = 0;
+  world.kills = 0;
+  world.noticeText = '';
+  world.noticeTimer = 0;
+
+  world.loadout = { ...kit.loadout };
+  world.ownedParts = [
+    kit.loadout.body,
+    kit.loadout.powder,
+    kit.loadout.fuse,
+    kit.loadout.color,
+  ];
+  world.partLevels = {
+    [kit.loadout.body]: 1,
+    [kit.loadout.powder]: 1,
+    [kit.loadout.fuse]: 1,
+    [kit.loadout.color]: 1,
+  };
+
+  // Kit seçiminden sonra ilk tezgâh (Atölye) açılır
+  world.mode = 'WORKBENCH';
+}
+
+export function launchCurrentRoom(world: WorldState): void {
+  clearArenaEntities(world);
+  world.player.x = CONFIG.WIDTH / 2;
+  world.player.y = CONFIG.HEIGHT / 2;
+  world.player.vx = 0;
+  world.player.vy = 0;
+  world.player.heat = 0;
+  world.player.overheatLockTimer = 0;
+  world.player.dashCooldown = 0;
+  world.player.dashTimer = 0;
+  world.player.iframeTimer = 0.5;
+  world.player.wetTimer = 0;
+
+  startRoomWaves(world, world.roomIndex);
+  world.mode = 'ROOM';
+}
+
+export function grantPartOrUpgrade(
+  world: WorldState,
+  partId: AnyPartId,
+): { isUpgrade: boolean; newLevel: number } {
+  if (!world.ownedParts.includes(partId)) {
+    world.ownedParts.push(partId);
+    world.partLevels[partId] = 1;
+    return { isUpgrade: false, newLevel: 1 };
+  }
+  const cur = world.partLevels[partId] ?? 1;
+  const next = Math.min(3, cur + 1);
+  world.partLevels[partId] = next;
+  return { isUpgrade: true, newLevel: next };
+}
+
+export function equipPart(world: WorldState, partId: AnyPartId): void {
+  if (!world.ownedParts.includes(partId)) return;
+  const def = getPartDef(partId);
+  if (def.slot === 'body') world.loadout.body = partId as BodyPartId;
+  else if (def.slot === 'powder') world.loadout.powder = partId as PowderPartId;
+  else if (def.slot === 'fuse') world.loadout.fuse = partId as FusePartId;
+  else world.loadout.color = partId as ColorPartId;
+}
+
+export function spawnGuaranteedGiftBox(world: WorldState): void {
+  const unowned = ALL_PART_IDS.filter((id) => !world.ownedParts.includes(id));
+  let chosen: AnyPartId;
+  let isUpgrade = false;
+
+  if (unowned.length > 0) {
+    chosen = unowned[Math.floor(Math.random() * unowned.length)];
+  } else {
+    const upgradeable = world.ownedParts.filter((id) => (world.partLevels[id] ?? 1) < 3);
+    chosen =
+      upgradeable.length > 0
+        ? upgradeable[Math.floor(Math.random() * upgradeable.length)]
+        : world.ownedParts[0];
+    isUpgrade = true;
+  }
+
+  world.giftBox = {
+    x: ARENA_CENTER.x,
+    y: ARENA_CENTER.y,
+    radius: 24,
+    partId: chosen,
+    isUpgrade,
+    opened: false,
+    openDelay: 0,
+    pulse: 0,
+  };
+}
+
+export function updateGiftBox(world: WorldState, dt: number): void {
+  const box = world.giftBox;
+  if (!box) return;
+  box.pulse += dt * 4.5;
+
+  if (!box.opened) {
+    const rr = box.radius + world.player.radius + 8;
+    if (distSq(world.player.x, world.player.y, box.x, box.y) <= rr * rr) {
+      box.opened = true;
+      box.openDelay = 1.25;
+      const res = grantPartOrUpgrade(world, box.partId);
+      const def = getPartDef(box.partId);
+      world.noticeText = res.isUpgrade
+        ? `YÜKSELTME: ${def.name} ${formatLevelRoman(res.newLevel)}!`
+        : `YENİ PARÇA: ${def.name}!`;
+      world.noticeTimer = 2.0;
+      const fxColor = def.slot === 'color' ? COLOR_PARTS[def.id].hex : '#ffd27d';
+      spawnExplosionParticles(world, box.x, box.y, fxColor, 34, 1.0);
+    }
+  } else {
+    box.openDelay -= dt;
+    if (box.openDelay <= 0) {
+      world.giftBox = null;
+      world.rewardChoices = generateRewardCards(world);
+      world.mode = 'REWARD';
+    }
+  }
+}
+
+function makePartCard(partId: AnyPartId, isUpgrade: boolean, curLvl: number): RewardCard {
+  const def = getPartDef(partId);
+  const accent = def.slot === 'color' ? COLOR_PARTS[def.id].hex : '#6ecbff';
+  return {
+    kind: isUpgrade ? 'upgrade_part' : 'new_part',
+    partId,
+    slot: def.slot,
+    title: isUpgrade
+      ? `${def.name} ${formatLevelRoman(curLvl)} → ${formatLevelRoman(curLvl + 1)}`
+      : def.name,
+    subtitle: `${SLOT_LABELS[def.slot]} · ${isUpgrade ? 'YÜKSELTME' : 'YENİ PARÇA'}`,
+    desc: def.desc,
+    accent,
+  };
+}
+
+export function generateRewardCards(world: WorldState): RewardCard[] {
+  const cards: RewardCard[] = [];
+  const usedKeys = new Set<string>();
+
+  const unowned = ALL_PART_IDS.filter((id) => !world.ownedParts.includes(id));
+  const upgradeable = world.ownedParts.filter((id) => (world.partLevels[id] ?? 1) < 3);
+
+  const pushHeal = (): boolean => {
+    if (usedKeys.has('heal')) return false;
+    usedKeys.add('heal');
+    cards.push({
+      kind: 'heal',
+      title: 'Onarım',
+      subtitle: 'CAN YENİLEME',
+      desc: '+35 can yeniler.',
+      accent: '#4ce08a',
+    });
+    return true;
+  };
+
+  const pushCooler = (): boolean => {
+    if (usedKeys.has('cooler')) return false;
+    usedKeys.add('cooler');
+    cards.push({
+      kind: 'cooler',
+      title: 'Soğutucu',
+      subtitle: 'KALICI BONUS',
+      desc: 'Bu koşu için maksimum ısı +20 artar.',
+      accent: '#5ce1ff',
+    });
+    return true;
+  };
+
+  const pushNewPart = (): boolean => {
+    const avail = unowned.filter((id) => !usedKeys.has(`part:${id}`));
+    if (avail.length === 0) return false;
+    const pick = avail[Math.floor(Math.random() * avail.length)];
+    usedKeys.add(`part:${pick}`);
+    cards.push(makePartCard(pick, false, 1));
+    return true;
+  };
+
+  const pushUpgrade = (): boolean => {
+    const avail = upgradeable.filter((id) => !usedKeys.has(`part:${id}`));
+    if (avail.length === 0) return false;
+    const pick = avail[Math.floor(Math.random() * avail.length)];
+    usedKeys.add(`part:${pick}`);
+    cards.push(makePartCard(pick, true, world.partLevels[pick] ?? 1));
+    return true;
+  };
+
+  // Can %50'nin altındaysa en az bir kart Onarım olsun (Bölüm 12)
+  if (world.player.hp < world.player.maxHp * 0.5) {
+    pushHeal();
+  }
+
+  let guard = 0;
+  while (cards.length < 3 && guard < 40) {
+    guard += 1;
+    const r = Math.random();
+    let ok = false;
+    if (r < 0.4) ok = pushNewPart();
+    else if (r < 0.8) ok = pushUpgrade();
+    else if (r < 0.9) ok = pushHeal();
+    else ok = pushCooler();
+
+    if (!ok) {
+      ok = pushUpgrade() || pushNewPart() || pushCooler() || pushHeal();
+      if (!ok) break;
+    }
+  }
+
+  return cards;
+}
+
+export function applyRewardCard(world: WorldState, card: RewardCard): void {
+  if (card.kind === 'new_part' && card.partId) {
+    grantPartOrUpgrade(world, card.partId);
+  } else if (card.kind === 'upgrade_part' && card.partId) {
+    grantPartOrUpgrade(world, card.partId);
+  } else if (card.kind === 'heal') {
+    world.player.hp = Math.min(world.player.maxHp, world.player.hp + 35);
+  } else if (card.kind === 'cooler') {
+    world.player.heatMax += 20;
+  }
+
+  world.rewardChoices = [];
+
+  // Son oda bittiyse Aşama 3'te Zafer ekranına geç (Aşama 4'te Boss eklenecek)
+  if (world.roomIndex >= ROOMS.length) {
+    world.clockMinutes = 60;
+    world.mode = 'VICTORY';
+  } else {
+    world.roomIndex += 1;
+    world.mode = 'WORKBENCH';
+  }
+}
+
+export function toggleSound(world: WorldState): void {
+  world.soundEnabled = !world.soundEnabled;
+  saveSoundEnabled(world.soundEnabled);
+}

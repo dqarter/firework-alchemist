@@ -64,7 +64,7 @@ export function damagePlayer(
   ignoreIframes = false,
 ): void {
   const p = world.player;
-  if (world.phase !== 'PLAYING') return;
+  if (world.mode !== 'ROOM') return;
   if (!ignoreIframes && (p.iframeTimer > 0 || p.dashTimer > 0)) return;
 
   p.hp = Math.max(0, p.hp - amount);
@@ -73,7 +73,7 @@ export function damagePlayer(
   addShake(world.camera, 6, 0.18);
 
   if (p.hp <= 0) {
-    world.phase = 'DEAD';
+    world.mode = 'GAME_OVER';
     spawnExplosionParticles(world, p.x, p.y, '#ffaa44', 36, 1.2);
     addShake(world.camera, 12, 0.35);
   }
