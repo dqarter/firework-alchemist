@@ -508,6 +508,22 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
 
   ctx.restore();
 
+  // Yüzen hasar sayıları
+  for (let i = 0; i < world.damageNumbers.length; i++) {
+    const d = world.damageNumbers[i];
+    const alpha = clamp(d.life / (d.maxLife * 0.6), 0, 1);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = d.big ? 'bold 20px monospace' : 'bold 13px monospace';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillText(d.text, d.x + 1, d.y + 1);
+    ctx.fillStyle = d.color;
+    ctx.fillText(d.text, d.x, d.y);
+    ctx.restore();
+  }
+
   // Faz 2 "Tutulma" karanlık katmanı
   drawEclipseOverlay(ctx, world);
 

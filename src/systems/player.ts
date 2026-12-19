@@ -1,3 +1,4 @@
+import { playPickup } from '../audio';
 import { CONFIG } from '../config';
 import type { InputState, Player, WorldState } from '../types';
 import { addShake } from './camera';
@@ -139,6 +140,7 @@ export function updatePlayer(world: WorldState, input: InputState, dt: number): 
     if (d <= CONFIG.HEAL_PICKUP_RADIUS) {
       p.hp = Math.min(p.maxHp, p.hp + CONFIG.HEAL_DROP_AMOUNT);
       spawnExplosionParticles(world, c.x, c.y, '#5cff8d', 8, 0.5);
+      playPickup();
       world.pickups.splice(i, 1);
     }
   }

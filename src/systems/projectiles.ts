@@ -1,3 +1,4 @@
+import { playShoot } from '../audio';
 import { CONFIG } from '../config';
 import type { InputState, WorldState } from '../types';
 import { damageBoss } from './boss';
@@ -27,6 +28,8 @@ export function fireWeapon(world: WorldState, input: InputState): void {
     triggerOverheatAccident(world, stats);
     return;
   }
+
+  playShoot();
 
   const muzzleDist = p.radius + 10;
   const sx = p.x + Math.cos(p.angle) * muzzleDist;

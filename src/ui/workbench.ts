@@ -271,13 +271,14 @@ export function drawWorkbench(
     );
   }
 
-  // ALT: Özet İstatistikler + "Gökyüzüne!" butonu
+  // ALT: Özet İstatistikler + Canlı Fişek Önizlemesi + "Gökyüzüne!" butonu
   const barY = CONFIG.HEIGHT - 108;
+  const statsW = 580;
   ctx.fillStyle = 'rgba(12, 16, 34, 0.95)';
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(60, barY, CONFIG.WIDTH - 374, 82, 10);
+  ctx.roundRect(60, barY, statsW, 82, 10);
   ctx.fill();
   ctx.stroke();
 
@@ -289,18 +290,21 @@ export function drawWorkbench(
     ['MENZİL', `${Math.round(stats.range)} px`],
   ];
 
-  const colW = (CONFIG.WIDTH - 394) / statItems.length;
+  const colW = (statsW - 20) / statItems.length;
   for (let i = 0; i < statItems.length; i++) {
     const cx = 70 + colW * i + colW / 2;
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(180, 198, 240, 0.72)';
-    ctx.font = 'bold 12px monospace';
+    ctx.font = 'bold 11px monospace';
     ctx.fillText(statItems[i][0], cx, barY + 26);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 20px monospace';
+    ctx.font = 'bold 18px monospace';
     ctx.fillText(statItems[i][1], cx, barY + 56);
   }
+
+  // Canlı Fişek Önizleme kutusu (Bölüm 13)
+  drawFireworkPreview(ctx, 656, barY, 316, 82, stats.body.id, stats.fuse.id, stats.color.hex, stats.recipeId, world.time);
 
   // Aktif tarif parlaması (Bölüm 5.8)
   if (activeRecipe) {
@@ -340,6 +344,119 @@ export function drawWorkbench(
   ctx.fillStyle = '#120d05';
   ctx.font = 'bold 20px monospace';
   ctx.fillText('GÖKYÜZÜNE! →', launch.x + launch.w / 2, launch.y + launch.h / 2);
+
+  ctx.restore();
+}
+
+function drawFireworkPreview(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  bodyId: string,
+  fuseId: string,
+  hex: string,
+  recipeId: string | null,
+  time: number,
+): void {
+  ctx.save();
+  ctx.fillStyle = 'rgba(7, 10, 24, 0.96)';
+  ctx.strokeStyle = hex;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 9);
+  ctx.clip();
+
+  ctx.fillStyle = 'rgba(180, 198, 240, 0.55)';
+  ctx.font = 'bold 10px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('CANLI ÖNİZLEME', x + 10, y + 14);
+
+  const cycle = (time * 0.55) % 1; // ~1.8 sn döngü
+  const startX = x + 36;
+  const targetX = x + w - 76;
+  const baseY = y + h * 0.62;
+
+  // Küçük atıcı noktası
+  ctx.fillStyle = '#ffae52';
+  ctx.beginPath();
+  ctx.arc(startX - 10, baseY, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const drawBurst = (bx: number, by: number, p: number, maxR: number): void => {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = hex;
+    ctx.globalAlpha = Math.max(0, 1 - p);
+    ctx.lineWidth = 2.5 * (1 - p) + 0.5;
+    ctx.beginPath();
+    ctx.arc(bx, by, maxR * (0.25 + p * 0.75), 0, Math.PI * 2);
+    ctx.stroke();
+    for (let k = 0; k < 10; k++) {
+      const a = (k * Math.PI * 2) / 10 + 0.3;
+      const dist = maxR * p;
+      ctx.fillStyle = k % 3 === 0 ? '#ffffff' : hex;
+      ctx.beginPath();
+      ctx.arc(bx + Math.cos(a) * dist, by + Math.sin(a) * dist, 2.2 * (1 - p * 0.6), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  if (cycle < 0.48) {
+    const t = cycle / 0.48;
+    const px = startX + (targetX - startX) * (bodyId === 'topac' ? Math.min(1, t * 1.6) : t);
+    const py =
+      bodyId === 'mortar' ? baseY - Math.sin(t * Math.PI) * 32 : baseY;
+
+    if (bodyId === 'mortar') {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(px, baseY + 4, 5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = hex;
+    ctx.beginPath();
+    ctx.arc(px, py, bodyId === 'topac' ? 6 : 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (bodyId === 'topac' && t > 0.6) {
+      ctx.strokeStyle = hex;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px, py, 16, time * 14, time * 14 + Math.PI * 1.4);
+      ctx.stroke();
+    }
+  } else {
+    const p = (cycle - 0.48) / 0.52;
+    const maxR = bodyId === 'mortar' ? 30 : 22;
+    if (p < 0.55) {
+      drawBurst(targetX, baseY, p / 0.55, maxR);
+    }
+    if (fuseId === 'cift' && p > 0.35) {
+      const p2 = (p - 0.35) / 0.65;
+      if (recipeId === 'kaos_kivilcimi') {
+        for (let k = 0; k < 5; k++) {
+          const a = (k * Math.PI * 2) / 5;
+          drawBurst(targetX + Math.cos(a) * 18, baseY + Math.sin(a) * 12, p2, 13);
+        }
+      } else {
+        drawBurst(targetX, baseY, p2, maxR * 0.8);
+      }
+    }
+  }
 
   ctx.restore();
 }

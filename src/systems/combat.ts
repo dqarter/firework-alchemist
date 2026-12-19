@@ -1,9 +1,10 @@
+import { playAccident, playExplosion } from '../audio';
 import { CONFIG } from '../config';
 import type { ColorPartDef, Enemy, FireworkStats, WorldState } from '../types';
 import { damageBoss } from './boss';
 import { addShake } from './camera';
 import { syncActiveSlotHeat } from './firework';
-import { spawnExplosionParticles } from './particles';
+import { spawnDamageNumber, spawnExplosionParticles } from './particles';
 import { clamp, damagePlayer, distSq } from './player';
 
 export interface ExplosionOptions {
@@ -73,6 +74,7 @@ export function applyElementOnHit(
       const chainDmg =
         baseDamage * CONFIG.CHAIN_DMG_MULT * colorBonus * (teslaBoost ? 1.25 : 1);
       damageEnemy(closest, chainDmg, enemy.x, enemy.y);
+      spawnDamageNumber(world, closest.x, closest.y, chainDmg, colorPart.hex);
       world.lightningBolts.push({
         x1: enemy.x,
         y1: enemy.y,
@@ -135,6 +137,7 @@ export function triggerExplosion(world: WorldState, opts: ExplosionOptions): voi
     clamp(radius / 60, 0.75, 1.55),
   );
   addShake(world.camera, clamp(radius / 18, 2.5, 6), 0.12);
+  playExplosion(radius);
 
   extinguishEnemyProjectiles(world, x, y, radius);
 
@@ -144,6 +147,7 @@ export function triggerExplosion(world: WorldState, opts: ExplosionOptions): voi
     const hitDist = radius + e.radius;
     if (distSq(x, y, e.x, e.y) <= hitDist * hitDist) {
       damageEnemy(e, damage, x, y);
+      spawnDamageNumber(world, e.x, e.y, damage, '#ffffff');
       applyElementOnHit(world, e, damage, colorPart, colorBonus, true);
     }
   }
@@ -219,6 +223,7 @@ export function triggerOverheatAccident(
 
   damagePlayer(world, CONFIG.OVERHEAT_DAMAGE, true);
   addShake(world.camera, 13, 0.35);
+  playAccident();
   world.noticeText = 'KAZA! FİŞEK ELİNDE PATLADI!';
   world.noticeTimer = 1.5;
 

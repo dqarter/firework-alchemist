@@ -3,7 +3,7 @@ import { COLOR_IDS } from '../data/parts';
 import type { BossStar, BossState, ColorPartDef, ColorPartId, WorldState } from '../types';
 import { addShake } from './camera';
 import { queueEdgeSpawn } from './enemyAI';
-import { addParticle, spawnExplosionParticles } from './particles';
+import { addParticle, spawnDamageNumber, spawnExplosionParticles } from './particles';
 import { clamp, damagePlayer, distSq } from './player';
 
 export const BOSS_MAX_HP = 2000;
@@ -66,12 +66,21 @@ export function damageBoss(
   if (!boss || !boss.active || boss.phaseInvulnTimer > 0) return;
 
   let finalDmg = amount;
-  if (boss.phase === 3 && colorPart.id === boss.weakness) {
+  const isWeakHit = boss.phase === 3 && colorPart.id === boss.weakness;
+  if (isWeakHit) {
     finalDmg *= 2;
   }
 
   boss.hp = Math.max(0, boss.hp - finalDmg);
   boss.hitFlash = CONFIG.ENEMY_HIT_FLASH;
+  spawnDamageNumber(
+    world,
+    boss.x + (Math.random() - 0.5) * 60,
+    boss.y - boss.radius * 0.5,
+    finalDmg,
+    isWeakHit ? '#ffe082' : '#ffffff',
+    isWeakHit,
+  );
 
   if (applyElement) {
     if (colorPart.id === 'kirmizi') {

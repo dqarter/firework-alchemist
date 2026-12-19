@@ -356,6 +356,17 @@ export interface RewardCard {
   accent: string;
 }
 
+export interface DamageNumber {
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
+  big?: boolean;
+}
+
 export interface Particle {
   x: number;
   y: number;
@@ -479,6 +490,7 @@ export interface WorldState {
   spawns: SpawnIndicator[];
   pickups: HealPickup[];
   particles: Particle[];
+  damageNumbers: DamageNumber[];
   dashGhosts: DashGhost[];
   stars: Star[];
   snowflakes: Snowflake[];

@@ -1,3 +1,4 @@
+import { playSwap } from '../audio';
 import { CONFIG } from '../config';
 import { BODY_PARTS, COLOR_PARTS, FUSE_PARTS, POWDER_PARTS } from '../data/parts';
 import { findActiveRecipe } from '../data/recipes';
@@ -103,5 +104,6 @@ export function swapFireworkSlot(world: WorldState): boolean {
   world.loadout = world.loadouts[world.activeSlot];
   world.player.swapCooldown = 0.25;
   syncActiveSlotHeat(world);
+  playSwap();
   return true;
 }

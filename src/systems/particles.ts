@@ -35,6 +35,27 @@ export function spawnExplosionParticles(
   }
 }
 
+export function spawnDamageNumber(
+  world: WorldState,
+  x: number,
+  y: number,
+  amount: number,
+  color = '#ffffff',
+  big = false,
+): void {
+  const rounded = Math.max(1, Math.round(amount));
+  world.damageNumbers.push({
+    x: x + (Math.random() - 0.5) * 14,
+    y: y - 10,
+    vy: big ? -58 : -42,
+    text: big ? `${rounded}!` : `${rounded}`,
+    color,
+    life: big ? 0.85 : 0.6,
+    maxLife: big ? 0.85 : 0.6,
+    big,
+  });
+}
+
 export function updateParticles(world: WorldState, dt: number): void {
   for (let i = world.particles.length - 1; i >= 0; i--) {
     const pt = world.particles[i];
@@ -61,5 +82,16 @@ export function updateParticles(world: WorldState, dt: number): void {
     if (world.lightningBolts[i].life <= 0) {
       world.lightningBolts.splice(i, 1);
     }
+  }
+
+  for (let i = world.damageNumbers.length - 1; i >= 0; i--) {
+    const d = world.damageNumbers[i];
+    d.life -= dt;
+    if (d.life <= 0) {
+      world.damageNumbers.splice(i, 1);
+      continue;
+    }
+    d.y += d.vy * dt;
+    d.vy *= Math.pow(0.2, dt);
   }
 }

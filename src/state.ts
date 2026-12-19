@@ -1,3 +1,4 @@
+import { playExplosion, playPickup, setAudioEnabled } from './audio';
 import { CONFIG } from './config';
 import { KITS } from './data/kits';
 import {
@@ -75,6 +76,8 @@ function createStars(): Star[] {
 export function createInitialWorld(): WorldState {
   const lastKit = loadLastKit();
   const kit = KITS.find((k) => k.id === lastKit) ?? KITS[0];
+  const soundEnabled = loadSoundEnabled();
+  setAudioEnabled(soundEnabled);
   return {
     mode: 'MENU',
     time: 0,
@@ -83,7 +86,7 @@ export function createInitialWorld(): WorldState {
     clockMinutes: 0,
     kills: 0,
     selectedKit: kit.id,
-    soundEnabled: loadSoundEnabled(),
+    soundEnabled,
     noticeText: '',
     noticeTimer: 0,
     tipsSeen: loadTipsSeen(),
@@ -132,6 +135,7 @@ export function createInitialWorld(): WorldState {
     spawns: [],
     pickups: [],
     particles: [],
+    damageNumbers: [],
     dashGhosts: [],
     stars: createStars(),
     snowflakes: createSnowflakes(),
@@ -151,6 +155,7 @@ export function clearArenaEntities(world: WorldState): void {
   world.boss = null;
   world.spawns.length = 0;
   world.pickups.length = 0;
+  world.damageNumbers.length = 0;
   world.dashGhosts.length = 0;
   world.giftBox = null;
 }
@@ -356,6 +361,7 @@ export function updateGiftBox(world: WorldState, dt: number): void {
       world.noticeTimer = 2.0;
       const fxColor = def.slot === 'color' ? COLOR_PARTS[def.id].hex : '#ffd27d';
       spawnExplosionParticles(world, box.x, box.y, fxColor, 34, 1.0);
+      playPickup();
     }
   } else {
     box.openDelay -= dt;
@@ -479,6 +485,7 @@ export function applyRewardCard(world: WorldState, card: RewardCard): void {
 export function toggleSound(world: WorldState): void {
   world.soundEnabled = !world.soundEnabled;
   saveSoundEnabled(world.soundEnabled);
+  setAudioEnabled(world.soundEnabled);
 }
 
 export function clearAllTips(world: WorldState): void {
@@ -535,6 +542,7 @@ export function updateVictoryShow(world: WorldState, dt: number): void {
 
     world.explosions.push({ x: fx, y: fy, radius: rad, color: hex, life: 0.35, maxLife: 0.35 });
     spawnExplosionParticles(world, fx, fy, hex, bodyId === 'mortar' ? 56 : 36, bodyId === 'mortar' ? 1.55 : 1.15);
+    playExplosion(rad);
 
     if (colId === 'mor') {
       for (let k = 0; k < 3; k++) {

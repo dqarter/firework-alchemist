@@ -1,4 +1,5 @@
 import './style.css';
+import { playClick } from './audio';
 import { CONFIG } from './config';
 import { renderArena, renderBackdrop, renderShowEffects } from './render';
 import {
@@ -98,21 +99,27 @@ bindInput(canvas, input, {
     if (world.mode === 'MENU' || world.mode === 'PAUSED' || world.mode === 'GAME_OVER' || world.mode === 'VICTORY') {
       handleMenuClick(world, x, y, {
         onPlay: () => {
+          playClick();
           world.mode = 'KIT_SELECT';
         },
         onResume: () => {
+          playClick();
           world.mode = 'ROOM';
         },
         onRestart: () => {
+          playClick();
           world.mode = 'KIT_SELECT';
         },
         onMainMenu: () => {
+          playClick();
           world.mode = 'MENU';
         },
         onToggleSound: () => {
           toggleSound(world);
+          playClick();
         },
         onResetTips: () => {
+          playClick();
           clearAllTips(world);
         },
       });
@@ -123,8 +130,12 @@ bindInput(canvas, input, {
       handleKitSelectClick(
         x,
         y,
-        (kitId) => startRunWithKit(world, kitId),
+        (kitId) => {
+          playClick();
+          startRunWithKit(world, kitId);
+        },
         () => {
+          playClick();
           world.mode = 'MENU';
         },
       );
@@ -133,6 +144,7 @@ bindInput(canvas, input, {
 
     if (world.mode === 'REWARD') {
       handleRewardClick(world, x, y, (card) => {
+        playClick();
         applyRewardCard(world, card);
         if (world.mode === 'WORKBENCH' && world.roomIndex === 2) {
           triggerTip(world, 'first_workbench');
@@ -147,12 +159,14 @@ bindInput(canvas, input, {
         x,
         y,
         (partId) => {
+          playClick();
           const isNewRecipe = equipPart(world, partId);
           if (isNewRecipe) {
             triggerTip(world, 'first_recipe');
           }
         },
         () => {
+          playClick();
           launchCurrentRoom(world);
           if (world.roomIndex === 1) {
             triggerTip(world, 'room1_start');
