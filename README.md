@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.svg" alt="Havai Fişekçi Logo" width="128" height="128" />
+</p>
+
 # 🎆 Havai Fişekçi (Firework Alchemist)
 
 > **Code Night** (4 saatlik geliştirme maratonu) kapsamında **Yeni Yıl** temasıyla geliştirilmiş, sıfır harici kütüphaneli 2.5D top-down aksiyon **rogue-like** tarayıcı oyunu (Masaüstü 16:9 + Mobil 9:16 destekli).

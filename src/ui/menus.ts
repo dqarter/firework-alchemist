@@ -248,6 +248,54 @@ export function drawMainMenu(
   ctx.fill();
   ctx.stroke();
 
+  // Üst orta ışıl ışıl Havai Fişekçi Amblemi (Logo)
+  ctx.save();
+  const lx = CONFIG.WIDTH / 2;
+  const ly = 72;
+  const pulse = 1 + Math.sin(world.time * 4) * 0.04;
+  ctx.translate(lx, ly);
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = '#0c1230';
+  ctx.strokeStyle = '#ffd27d';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 36, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Parlayan havai fişek ışınları
+  const rayColors = ['#ffe082', '#ff6b7a', '#5ce1ff', '#c77dff'];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + world.time * 0.25;
+    ctx.strokeStyle = rayColors[i % rayColors.length];
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
+    ctx.lineTo(Math.cos(a) * 26, Math.sin(a) * 26);
+    ctx.stroke();
+  }
+
+  // Eğik altın-kırmızı fişek roketi
+  ctx.rotate(-0.62);
+  ctx.fillStyle = '#d4a373';
+  ctx.fillRect(-1.5, 9, 3, 18);
+  ctx.fillStyle = '#e53948';
+  ctx.strokeStyle = '#fff3d6';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(-7, -12, 14, 22, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ffd27d';
+  ctx.fillRect(-7, -4, 14, 4);
+  ctx.beginPath();
+  ctx.moveTo(0, -24);
+  ctx.lineTo(-9, -11);
+  ctx.lineTo(9, -11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -256,13 +304,13 @@ export function drawMainMenu(
   ctx.strokeStyle = 'rgba(255, 210, 125, 0.75)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(CONFIG.WIDTH / 2 - 168, 108, 336, 32, 16);
+  ctx.roundRect(CONFIG.WIDTH / 2 - 168, 114, 336, 30, 15);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#ffe082';
   ctx.font = 'bold 14px monospace';
-  ctx.fillText('★ YENİ YIL GECESİ · 23:00 → 00:00 ★', CONFIG.WIDTH / 2, 124);
+  ctx.fillText('★ YENİ YIL GECESİ · 23:00 → 00:00 ★', CONFIG.WIDTH / 2, 129);
 
   // Parlayan başlık
   ctx.save();
