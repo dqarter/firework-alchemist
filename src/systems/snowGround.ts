@@ -244,9 +244,16 @@ export function meltSnowAt(
 export function drawSnowGroundLayers(
   ctx: CanvasRenderingContext2D,
   roomIndex: number,
+  camX: number,
+  camY: number,
 ): void {
   ensureSnowGround(roomIndex);
-  ctx.drawImage(baseCanvas, 0, 0);
-  ctx.drawImage(snowCanvas, 0, 0);
-  ctx.drawImage(decalCanvas, 0, 0);
+  // Yalnızca kameranın gördüğü 1280x720 dilimi çiz (entegre GPU / ThinkPad performansı!)
+  const sx = Math.max(0, Math.floor(camX));
+  const sy = Math.max(0, Math.floor(camY));
+  const sw = Math.min(CONFIG.WIDTH, W - sx);
+  const sh = Math.min(CONFIG.HEIGHT, H - sy);
+  ctx.drawImage(baseCanvas, sx, sy, sw, sh, sx, sy, sw, sh);
+  ctx.drawImage(snowCanvas, sx, sy, sw, sh, sx, sy, sw, sh);
+  ctx.drawImage(decalCanvas, sx, sy, sw, sh, sx, sy, sw, sh);
 }

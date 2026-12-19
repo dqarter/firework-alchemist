@@ -77,8 +77,8 @@ export function drawArenaWorld(
   const W = CONFIG.WORLD_WIDTH;
   const H = CONFIG.WORLD_HEIGHT;
 
-  // 1. Etkileşimli karlı zemin + ayak izleri + patlama kar erimesi + taş parke
-  drawSnowGroundLayers(ctx, world.roomIndex);
+  // 1. Etkileşimli karlı zemin (yalnızca kamera görüş alanı çizilir!)
+  drawSnowGroundLayers(ctx, world.roomIndex, world.camera.x, world.camera.y);
 
   ctx.save();
 

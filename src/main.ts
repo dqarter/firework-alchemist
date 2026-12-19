@@ -1,10 +1,11 @@
 import './style.css';
-import { playClick, setMusicMode } from './audio';
+import { playClick, setMusicMode, setMusicPaused } from './audio';
 import { CONFIG } from './config';
 import { renderArena, renderBackdrop, renderShowEffects } from './render';
 import {
   applyRewardCard,
   clearAllTips,
+  clearArenaEntities,
   createInitialWorld,
   debugToggleDualUnlock,
   equipPart,
@@ -65,6 +66,7 @@ const input = createInput();
 bindInput(canvas, input, {
   onKeyDown: (code, e) => {
     if (code === 'Escape') {
+      if (e.repeat) return;
       if (world.mode === 'MENU' && (world.recipeBookOpen || world.customizeOpen || world.leaderboardOpen)) {
         world.recipeBookOpen = false;
         world.customizeOpen = false;
@@ -74,6 +76,7 @@ bindInput(canvas, input, {
         input.mouseDown = false;
       } else if (world.mode === 'PAUSED') {
         world.mode = 'ROOM';
+        input.mouseDown = false;
       }
       return;
     }
@@ -108,14 +111,21 @@ bindInput(canvas, input, {
         },
         onResume: () => {
           playClick();
+          input.mouseDown = false;
           world.mode = 'ROOM';
         },
         onRestart: () => {
           playClick();
+          input.mouseDown = false;
+          clearArenaEntities(world);
+          world.particles.length = 0;
           world.mode = 'KIT_SELECT';
         },
         onMainMenu: () => {
           playClick();
+          input.mouseDown = false;
+          clearArenaEntities(world);
+          world.particles.length = 0;
           world.mode = 'MENU';
         },
         onToggleSound: () => {
@@ -168,6 +178,7 @@ bindInput(canvas, input, {
         },
         () => {
           playClick();
+          input.mouseDown = false;
           launchCurrentRoom(world);
           if (world.roomIndex === 1) {
             triggerTip(world, 'room1_start');
@@ -183,6 +194,7 @@ resizeCanvas(canvas, world.camera);
 
 function update(dt: number): void {
   world.time += dt;
+  setMusicPaused(world.mode === 'PAUSED');
   if (world.noticeTimer > 0) world.noticeTimer = Math.max(0, world.noticeTimer - dt);
   if (world.roomBannerTimer > 0) {
     world.roomBannerTimer = Math.max(0, world.roomBannerTimer - dt);
@@ -255,7 +267,7 @@ function update(dt: number): void {
         triggerTip(world, 'first_gift');
       }
       const prevMode = world.mode;
-      updateRoomDoors(world);
+      updateRoomDoors(world, dt);
       if (prevMode === 'ROOM' && (world.mode as string) === 'WORKBENCH' && world.roomIndex === 2) {
         triggerTip(world, 'first_workbench');
       }

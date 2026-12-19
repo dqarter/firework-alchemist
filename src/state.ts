@@ -246,12 +246,6 @@ export function launchCurrentRoom(world: WorldState): void {
   rebuildSnowGround(world.roomIndex);
 
   if (world.roomIndex > ROOMS.length) {
-    // BOSS: Ebedi Gece — ilk kez ulaşılınca İkinci Fişek kilidi kaydedilir (bildirim koşu sonunda!)
-    if (!world.dualUnlocked) {
-      world.dualUnlocked = true;
-      world.dualJustUnlocked = true;
-      saveDualUnlocked(true);
-    }
     world.spawner = createSpawnerState();
     world.boss = createBoss();
   } else {
@@ -335,12 +329,6 @@ export function recordRunFinished(world: WorldState, isWin: boolean): void {
     durationSec: Math.round(world.runTime),
     dateText,
   });
-
-  if (!world.dualUnlocked && world.stats.runs >= 3) {
-    world.dualUnlocked = true;
-    world.dualJustUnlocked = true;
-    saveDualUnlocked(true);
-  }
 }
 
 export function updateCosmetics(world: WorldState): void {
@@ -546,9 +534,13 @@ export function generateRewardCards(world: WorldState): RewardCard[] {
   return cards;
 }
 
+let doorGuardTimer = 0;
+
 export function openRoomExitDoors(world: WorldState): void {
   const nextRoom = world.roomIndex + 1;
   world.roomDoors.length = 0;
+  // Oyuncu kapının yanında duruyorsa yanlışlıkla anında içine girmesin (0.9 sn koruma)
+  doorGuardTimer = 0.9;
 
   // 3 farklı duvar konumu havuzu (Üst, Sol, Sağ — her odada değişebilir!)
   const wallSpots: { x: number; y: number; side: 'top' | 'left' | 'right' }[] = [
@@ -617,8 +609,9 @@ export function applyRewardCard(world: WorldState, card: RewardCard): void {
 
   world.rewardChoices = [];
 
-  // Mini Boss (Oda 5) hediyesi açıldıysa Boss kapısını aç; normal kapıdan geldiyse Tezgâh'a geç!
-  if (world.roomIndex === ROOMS.length && world.roomDoors.length === 0) {
+  // SADECE Oda 5 gerçekten temizlendiyse (mini-boss geçildiyse) Grinch kapısını aç!
+  // Oda 4'ten Hediye/Şömine kapısıyla geldiyse Oda 5'i atlamadan Tezgâh → Oda 5'e geçer.
+  if (world.roomIndex === ROOMS.length && world.spawner.roomCleared && world.roomDoors.length === 0) {
     openRoomExitDoors(world);
     world.mode = 'ROOM';
   } else {
@@ -626,8 +619,12 @@ export function applyRewardCard(world: WorldState, card: RewardCard): void {
   }
 }
 
-export function updateRoomDoors(world: WorldState): void {
+export function updateRoomDoors(world: WorldState, dt: number): void {
   if (world.roomDoors.length === 0) return;
+  if (doorGuardTimer > 0) {
+    doorGuardTimer = Math.max(0, doorGuardTimer - dt);
+    return;
+  }
   for (let i = 0; i < world.roomDoors.length; i++) {
     const d = world.roomDoors[i];
     const rr = d.radius + world.player.radius;

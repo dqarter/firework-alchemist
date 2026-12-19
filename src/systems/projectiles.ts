@@ -251,8 +251,8 @@ export function updateProjectiles(world: WorldState, dt: number): void {
 
         b.trailTimer -= dt;
         if (b.trailTimer <= 0) {
-          b.trailTimer = 0.028;
-          meltSnowAt(b.x, b.y, 14, false);
+          b.trailTimer = 0.1;
+          meltSnowAt(b.x, b.y, 16, false);
           addParticle(world, {
             x: b.x,
             y: b.y,

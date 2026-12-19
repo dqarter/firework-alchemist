@@ -56,6 +56,20 @@ export function createBoss(): BossState {
   };
 }
 
+function handleBossDefeated(world: WorldState, boss: BossState): void {
+  boss.active = false;
+  world.clockMinutes = 60;
+  world.enemyProjectiles.length = 0;
+  world.enemies.length = 0;
+  world.spawns.length = 0;
+  addShake(world.camera, 16, 0.6);
+  playMidnightBell();
+  spawnExplosionParticles(world, boss.x, boss.y, '#ffd27d', 60, 1.8);
+  spawnExplosionParticles(world, boss.x, boss.y, '#ff3b3b', 40, 1.5);
+  spawnExplosionParticles(world, boss.x, boss.y, '#3bc8ff', 40, 1.5);
+  world.mode = 'VICTORY';
+}
+
 export function damageBoss(
   world: WorldState,
   amount: number,
@@ -99,17 +113,7 @@ export function damageBoss(
   } else if (boss.phase === 2 && ratio <= 0.25 && boss.hp > 0) {
     enterBossPhase(world, 3);
   } else if (boss.hp <= 0) {
-    boss.active = false;
-    world.clockMinutes = 60;
-    world.enemyProjectiles.length = 0;
-    world.enemies.length = 0;
-    world.spawns.length = 0;
-    addShake(world.camera, 16, 0.6);
-    playMidnightBell();
-    spawnExplosionParticles(world, boss.x, boss.y, '#ffd27d', 60, 1.8);
-    spawnExplosionParticles(world, boss.x, boss.y, '#ff3b3b', 40, 1.5);
-    spawnExplosionParticles(world, boss.x, boss.y, '#3bc8ff', 40, 1.5);
-    world.mode = 'VICTORY';
+    handleBossDefeated(world, boss);
   }
 }
 
@@ -217,9 +221,7 @@ export function updateBoss(world: WorldState, dt: number): void {
       return;
     }
     if (boss.hp <= 0) {
-      boss.active = false;
-      world.clockMinutes = 60;
-      world.mode = 'VICTORY';
+      handleBossDefeated(world, boss);
       return;
     }
   }

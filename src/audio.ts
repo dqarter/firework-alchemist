@@ -9,6 +9,18 @@ let soundEnabled = true;
 let musicTimer: number | null = null;
 let musicStep = 0;
 let musicMode: 'calm' | 'combat' | 'boss' = 'calm';
+let musicPaused = false;
+let tabHidden = false;
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    tabHidden = document.hidden;
+  });
+}
+
+export function setMusicPaused(paused: boolean): void {
+  musicPaused = paused;
+}
 
 // Daft Punk / French House (122 BPM, 16'lık adım = 123 ms, F# Minör / A Majör)
 // Funky oktav zıplamalı synth bass (Hz, 16 adım)
@@ -248,7 +260,9 @@ function playTalkboxLead(
 }
 
 function tickMusic(): void {
-  if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+  if (!soundEnabled || musicPaused || tabHidden || !audioCtx || audioCtx.state !== 'running') {
+    return;
+  }
   const ctx = audioCtx;
   const now = ctx.currentTime;
   const step32 = musicStep % 32;
