@@ -246,13 +246,13 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
     ctx.strokeRect(bx, by, bw, bh);
 
     const br = clamp(world.boss.hp / world.boss.maxHp, 0, 1);
-    ctx.fillStyle = world.boss.phase === 3 ? '#ff4d6d' : '#9b5cff';
+    ctx.fillStyle = world.boss.phase === 3 ? '#ff4d6d' : '#58c934';
     ctx.fillRect(bx + 2, by + 2, (bw - 4) * br, bh - 4);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 11px monospace';
     ctx.fillText(
-      `ZAMAN HIRSIZI: 23:59  ·  ${Math.ceil(world.boss.hp)} / ${world.boss.maxHp}  (FAZ ${world.boss.phase})`,
+      `GRİNCH: YENİ YIL HIRSIZI  ·  ${Math.ceil(world.boss.hp)} / ${world.boss.maxHp}  (FAZ ${world.boss.phase})`,
       CONFIG.WIDTH / 2,
       by + bh / 2 + 0.5,
     );

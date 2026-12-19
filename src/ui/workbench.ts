@@ -127,7 +127,7 @@ export function drawWorkbench(
   ctx.textAlign = 'right';
   ctx.fillStyle = world.roomIndex > 5 ? '#ff7b9c' : '#ffd27d';
   ctx.font = 'bold 17px monospace';
-  const nextLabel = world.roomIndex > 5 ? 'BOSS: ZAMAN HIRSIZI' : `ODA ${world.roomIndex}/5`;
+  const nextLabel = world.roomIndex > 5 ? 'BOSS: GRİNCH' : `ODA ${world.roomIndex}/5`;
   ctx.fillText(
     `SIRADAKİ: ${nextLabel}  ·  ${formatClock(world.clockMinutes)}`,
     CONFIG.WIDTH - 56,

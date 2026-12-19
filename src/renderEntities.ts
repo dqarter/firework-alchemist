@@ -782,75 +782,37 @@ export function drawBoss(
   ctx.save();
   ctx.translate(boss.x, boss.y + hover);
 
-  // Etrafta dönen 4 karanlık yılbaşı kömür/hediye uydusu (faz arttıkça hızlanır)
-  const orbitSpeed = 0.8 + boss.phase * 0.55;
+  // Etrafta dönen 4 çalınmış yılbaşı hediye paketi (faz arttıkça hızlanır)
+  const orbitSpeed = 0.85 + boss.phase * 0.55;
   for (let k = 0; k < 4; k++) {
     const a = world.time * orbitSpeed + (k * Math.PI) / 2;
-    const ox = Math.cos(a) * (boss.radius + 34);
-    const oy = Math.sin(a) * (boss.radius + 34) * 0.72;
-    ctx.fillStyle = '#241438';
+    const ox = Math.cos(a) * (boss.radius + 36);
+    const oy = Math.sin(a) * (boss.radius + 36) * 0.72;
+    ctx.fillStyle = k % 2 === 0 ? '#c92a3b' : '#2568a8';
     ctx.strokeStyle = '#ffd27d';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.roundRect(ox - 10, oy - 10, 20, 20, 4);
+    ctx.roundRect(ox - 11, oy - 11, 22, 22, 4);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#ff4d6d';
-    ctx.fillRect(ox - 2, oy - 10, 4, 20);
-    ctx.fillRect(ox - 10, oy - 2, 20, 4);
+    ctx.fillStyle = '#ffd27d';
+    ctx.fillRect(ox - 2.5, oy - 11, 5, 22);
+    ctx.fillRect(ox - 11, oy - 2.5, 22, 5);
   }
 
-  // Tepede kırık dev altın Yılbaşı Çanı & buz tacı
-  ctx.save();
-  ctx.fillStyle = '#c9933b';
-  ctx.strokeStyle = '#ffe8a3';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-26, -boss.radius + 4);
-  ctx.quadraticCurveTo(-22, -boss.radius - 30, 0, -boss.radius - 34);
-  ctx.quadraticCurveTo(22, -boss.radius - 30, 26, -boss.radius + 4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  // Çan çatlağı
-  ctx.strokeStyle = '#1b0d2e';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(4, -boss.radius - 28);
-  ctx.lineTo(-4, -boss.radius - 14);
-  ctx.lineTo(5, -boss.radius - 4);
-  ctx.stroke();
-  ctx.restore();
-
-  // Dışta dönen altın Gece Yarısı Saat Halkası
-  ctx.save();
-  ctx.rotate(world.time * 0.25);
-  ctx.strokeStyle = 'rgba(255, 210, 125, 0.55)';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(0, 0, boss.radius + 11, 0, Math.PI * 2);
-  ctx.stroke();
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI * 2) / 12;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * (boss.radius + 3), Math.sin(a) * (boss.radius + 3));
-    ctx.lineTo(Math.cos(a) * (boss.radius + 13), Math.sin(a) * (boss.radius + 13));
-    ctx.stroke();
-  }
-  ctx.restore();
-
+  // Faz 3 element zayıflığı halkası + dönen büyük sembol
   if (boss.phase === 3) {
     const weakDef = COLOR_PARTS[boss.weakness];
     ctx.save();
     ctx.strokeStyle = weakDef.hex;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.arc(0, 0, boss.radius + 22, 0, Math.PI * 2);
+    ctx.arc(0, 0, boss.radius + 20, 0, Math.PI * 2);
     ctx.stroke();
 
     const orbitA = world.time * 2.2;
-    const sx = Math.cos(orbitA) * (boss.radius + 22);
-    const sy = Math.sin(orbitA) * (boss.radius + 22);
+    const sx = Math.cos(orbitA) * (boss.radius + 20);
+    const sy = Math.sin(orbitA) * (boss.radius + 20);
     ctx.fillStyle = '#070814';
     ctx.beginPath();
     ctx.arc(sx, sy, 18, 0, Math.PI * 2);
@@ -860,76 +822,111 @@ export function drawBoss(
     ctx.restore();
   }
 
-  const segs = 32;
+  // Tüylü dev yeşil GRİNCH gövdesi / kafası
+  const segs = 36;
   ctx.beginPath();
   for (let i = 0; i <= segs; i++) {
     const a = (i / segs) * Math.PI * 2;
-    const wave =
-      Math.sin(world.time * 5 + a * 6) * 4 +
-      Math.cos(world.time * 3.2 - a * 4) * 2.5;
-    const r = boss.radius + wave;
-    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    const fur = Math.sin(a * 18 + world.time * 4) * 4.5 + Math.cos(a * 7) * 3;
+    const rx = (boss.radius + fur) * 0.96;
+    const ry = (boss.radius + fur) * 1.02;
+    if (i === 0) ctx.moveTo(Math.cos(a) * rx, Math.sin(a) * ry);
+    else ctx.lineTo(Math.cos(a) * rx, Math.sin(a) * ry);
   }
   ctx.closePath();
 
   const flash = boss.hitFlash > 0;
-  ctx.fillStyle = flash
-    ? '#ffffff'
-    : boss.phaseInvulnTimer > 0
-      ? '#241842'
-      : '#09071a';
-  ctx.strokeStyle = flash
-    ? '#ffffff'
-    : boss.phase === 3
-      ? COLOR_PARTS[boss.weakness].hex
-      : '#ffd27d';
-  ctx.lineWidth = 4;
+  if (flash) {
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#ffffff';
+  } else {
+    const gr = ctx.createRadialGradient(-20, -25, 10, 0, 0, boss.radius);
+    gr.addColorStop(0, '#78c832');
+    gr.addColorStop(0.65, '#3b8c24');
+    gr.addColorStop(1, '#1d4f16');
+    ctx.fillStyle = gr;
+    ctx.strokeStyle = boss.phase === 3 ? COLOR_PARTS[boss.weakness].hex : '#a6f056';
+  }
+  ctx.lineWidth = 3.5;
   ctx.fill();
   ctx.stroke();
 
   if (!flash) {
-    for (let i = 0; i < boss.stars.length; i++) {
-      const st = boss.stars[i];
-      const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(world.time * 3 + st.phase));
-      ctx.fillStyle = `rgba(210, 225, 255, ${alpha.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(st.ox, st.oy, st.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Çalınmış kırmızı-beyaz dev Noel Baba şapkası (tepede eğik!)
+    const hatWag = Math.sin(world.time * 6) * 6;
+    ctx.fillStyle = '#d92838';
+    ctx.strokeStyle = '#ff7b89';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-58, -boss.radius + 18);
+    ctx.lineTo(58, -boss.radius + 18);
+    ctx.quadraticCurveTo(32, -boss.radius - 45, 72 + hatWag, -boss.radius - 24);
+    ctx.quadraticCurveTo(10, -boss.radius - 60, -58, -boss.radius + 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-    // 23:59'da takılı kalıp titreyen dev kırmızı-altın saat kolları!
-    const jitter = Math.sin(world.time * (boss.phase === 3 ? 28 : 10)) * (boss.phase === 3 ? 0.08 : 0.03);
-    ctx.save();
-    ctx.rotate(jitter);
-    ctx.strokeStyle = '#ff4d6d';
-    ctx.lineWidth = 4.5;
+    // Şapka kürk bandı & ponpon
+    ctx.fillStyle = '#f5f8ff';
+    ctx.beginPath();
+    ctx.roundRect(-64, -boss.radius + 8, 128, 20, 10);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(74 + hatWag, -boss.radius - 22, 13, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sinsi parlayan sarı-kırmızı Grinch gözleri
+    ctx.fillStyle = boss.phase === 3 ? '#ff3b3b' : '#ffe64d';
+    ctx.beginPath();
+    ctx.ellipse(-28, -10, 15, 9, 0.28, 0, Math.PI * 2);
+    ctx.ellipse(28, -10, 15, 9, -0.28, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Göz bebekleri (oyuncuya bakar!)
+    const look = Math.atan2(world.player.y - boss.y, world.player.x - boss.x);
+    const lx = Math.cos(look) * 5;
+    const ly = Math.sin(look) * 3;
+    ctx.fillStyle = '#140c10';
+    ctx.beginPath();
+    ctx.arc(-28 + lx, -10 + ly, 5, 0, Math.PI * 2);
+    ctx.arc(28 + lx, -10 + ly, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Kalın çatık Grinch kaşları
+    ctx.strokeStyle = '#163d12';
+    ctx.lineWidth = 8;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-10, -64);
+    ctx.moveTo(-48, -28);
+    ctx.lineTo(-10, -14);
+    ctx.moveTo(48, -28);
+    ctx.lineTo(10, -14);
     ctx.stroke();
 
-    ctx.strokeStyle = '#ffd27d';
-    ctx.lineWidth = 6;
+    // Küçük burun
+    ctx.fillStyle = '#245e1a';
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-24, -40);
+    ctx.ellipse(0, 8, 8, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Kulaktan kulağa sinsi çarpık Grinch sırıtışı!
+    ctx.strokeStyle = '#122e0e';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(-48, 22);
+    ctx.quadraticCurveTo(0, 56, 48, 22);
     ctx.stroke();
-    ctx.restore();
 
-    // Kızgın parlayan gece yarısı gözleri
-    ctx.fillStyle = boss.phase === 3 ? '#ff4d6d' : '#ffe082';
-    ctx.beginPath();
-    ctx.ellipse(-24, 16, 9, 5, 0.25, 0, Math.PI * 2);
-    ctx.ellipse(24, 16, 9, 5, -0.25, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Altın merkez çivisi
-    ctx.fillStyle = '#ffe8a3';
-    ctx.beginPath();
-    ctx.arc(0, 0, 7, 0, Math.PI * 2);
-    ctx.fill();
+    // Sivri sarımsı sırıtış dişleri
+    ctx.fillStyle = '#fff9d6';
+    for (let t = -30; t <= 30; t += 15) {
+      ctx.beginPath();
+      ctx.moveTo(t - 5, 34 - Math.abs(t) * 0.2);
+      ctx.lineTo(t, 44 - Math.abs(t) * 0.2);
+      ctx.lineTo(t + 5, 34 - Math.abs(t) * 0.2);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
 
   ctx.restore();

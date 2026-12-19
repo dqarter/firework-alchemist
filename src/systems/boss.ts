@@ -37,7 +37,7 @@ export function createBoss(): BossState {
     maxHp: BOSS_MAX_HP,
     phase: 1,
     phaseInvulnTimer: 1.0,
-    phaseBannerText: 'ZAMAN HIRSIZI · 23:57: ZAMANIN DONUŞU',
+    phaseBannerText: 'GRİNCH · FAZ 1: ÇALINAN HEDİYELER!',
     phaseBannerTimer: 2.5,
     hitFlash: 0,
     driftPhase: 0,
@@ -128,10 +128,10 @@ function enterBossPhase(world: WorldState, nextPhase: 2 | 3): void {
   spawnExplosionParticles(world, boss.x, boss.y, '#c23bff', 44, 1.4);
 
   if (nextPhase === 2) {
-    boss.phaseBannerText = 'FAZ 2 · 23:58: YENİ YIL TUTULMASI';
+    boss.phaseBannerText = 'GRİNCH · FAZ 2: IŞIKLARI SÖNDÜRDÜ!';
     world.clockMinutes = 58;
   } else {
-    boss.phaseBannerText = 'FAZ 3 · 23:59: SON SANİYELER!';
+    boss.phaseBannerText = 'GRİNCH · FAZ 3: 23:59 — SON SANİYELER!';
     boss.weakness = pickRandomElement();
     boss.weaknessTimer = 6.0;
     world.clockMinutes = 59;

@@ -548,7 +548,6 @@ export function generateRewardCards(world: WorldState): RewardCard[] {
 
 export function openRoomExitDoors(world: WorldState): void {
   const nextRoom = world.roomIndex + 1;
-  const nextTheme = getArenaTheme(nextRoom);
   world.roomDoors.length = 0;
 
   // 3 farklı duvar konumu havuzu (Üst, Sol, Sağ — her odada değişebilir!)
@@ -565,10 +564,10 @@ export function openRoomExitDoors(world: WorldState): void {
       y: 108,
       side: 'top',
       radius: 48,
-      title: `BOSS · ${nextTheme.name}`,
-      bonusLabel: 'ATÖLYE → EBEDİ GECE',
+      title: `BOSS · GRİNCH'İN İNİ`,
+      bonusLabel: 'ATÖLYE → GRİNCH İLE YÜZLEŞ',
       bonus: 'boss',
-      accent: '#c23bff',
+      accent: '#58c934',
     });
     return;
   }

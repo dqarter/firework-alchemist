@@ -617,8 +617,8 @@ export function drawEndScreen(
   ctx.font = '18px monospace';
   ctx.fillText(
     isVictory
-      ? `Saat ${formatClock(world.clockMinutes)} — Ebedi Gece yenildi, yeni yıl başladı!`
-      : `Ulaşılan Oda: ${world.roomIndex > 5 ? 'BOSS' : `${world.roomIndex}/5`}  ·  Saat: ${formatClock(world.clockMinutes)}`,
+      ? `Saat ${formatClock(world.clockMinutes)} — Grinch yenildi, Yeni Yıl kurtuldu!`
+      : `Ulaşılan Oda: ${world.roomIndex > 5 ? 'BOSS: GRİNCH' : `${world.roomIndex}/5`}  ·  Saat: ${formatClock(world.clockMinutes)}`,
     CONFIG.WIDTH / 2,
     240,
   );
