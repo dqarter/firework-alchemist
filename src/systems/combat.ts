@@ -6,6 +6,7 @@ import { addShake } from './camera';
 import { syncActiveSlotHeat } from './firework';
 import { spawnDamageNumber, spawnExplosionParticles } from './particles';
 import { clamp, damagePlayer, distSq } from './player';
+import { meltSnowAt } from './snowGround';
 
 export interface ExplosionOptions {
   x: number;
@@ -138,6 +139,7 @@ export function triggerExplosion(world: WorldState, opts: ExplosionOptions): voi
   );
   addShake(world.camera, clamp(radius / 18, 2.5, 6), 0.12);
   playExplosion(radius);
+  meltSnowAt(x, y, radius, true, colorPart.id);
 
   extinguishEnemyProjectiles(world, x, y, radius);
 

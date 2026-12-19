@@ -29,6 +29,7 @@ import { createBoss } from './systems/boss';
 import { createCamera, snapCameraTo } from './systems/camera';
 import { spawnExplosionParticles } from './systems/particles';
 import { createPlayer, distSq } from './systems/player';
+import { rebuildSnowGround } from './systems/snowGround';
 import { ARENA_CENTER, createSpawnerState, startRoomWaves } from './systems/spawner';
 import type {
   AnyPartId,
@@ -229,6 +230,7 @@ export function launchCurrentRoom(world: WorldState): void {
   world.loadout = world.loadouts[0];
   world.roomBannerTimer = 2.4;
   world.transitionAlpha = 0.85;
+  rebuildSnowGround(world.roomIndex);
 
   if (world.roomIndex > ROOMS.length) {
     // BOSS: Ebedi Gece — ilk kez ulaşılınca İkinci Fişek kilidi kaydedilir (bildirim koşu sonunda!)

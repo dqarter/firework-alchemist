@@ -4,6 +4,10 @@ import type { InputState, Player, WorldState } from '../types';
 import { addShake } from './camera';
 import { getMoveDir } from './input';
 import { spawnExplosionParticles } from './particles';
+import { stampFootprint } from './snowGround';
+
+let stepAccum = 0;
+let stepSide = 1;
 
 export function clamp(val: number, min: number, max: number): number {
   return val < min ? min : val > max ? max : val;
@@ -115,8 +119,24 @@ export function updatePlayer(world: WorldState, input: InputState, dt: number): 
     p.vy = move.y * CONFIG.PLAYER_SPEED;
   }
 
+  const prevX = p.x;
+  const prevY = p.y;
   p.x = clamp(p.x + p.vx * dt, p.radius + 24, CONFIG.WORLD_WIDTH - p.radius - 24);
   p.y = clamp(p.y + p.vy * dt, p.radius + 44, CONFIG.WORLD_HEIGHT - p.radius - 24);
+
+  // Karda sol/sağ dönüşümlü ayak izleri
+  const moved = Math.hypot(p.x - prevX, p.y - prevY);
+  if (moved > 0.2 && p.dashTimer <= 0) {
+    stepAccum += moved;
+    if (stepAccum >= 20) {
+      stepAccum = 0;
+      stepSide = -stepSide;
+      const moveAng = Math.atan2(p.y - prevY, p.x - prevX);
+      const perpX = -Math.sin(moveAng) * 4.5 * stepSide;
+      const perpY = Math.cos(moveAng) * 4.5 * stepSide;
+      stampFootprint(p.x + perpX, p.y + 12 + perpY, moveAng, true);
+    }
+  }
 
   for (let i = world.dashGhosts.length - 1; i >= 0; i--) {
     world.dashGhosts[i].life -= dt;

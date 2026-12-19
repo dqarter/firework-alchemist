@@ -11,6 +11,7 @@ import {
 import { computeFireworkStats, syncActiveSlotHeat } from './firework';
 import { addParticle } from './particles';
 import { clamp, distSq } from './player';
+import { meltSnowAt } from './snowGround';
 
 export function fireWeapon(world: WorldState, input: InputState): void {
   const p = world.player;
@@ -216,6 +217,7 @@ export function updateProjectiles(world: WorldState, dt: number): void {
         b.trailTimer -= dt;
         if (b.trailTimer <= 0) {
           b.trailTimer = 0.028;
+          meltSnowAt(b.x, b.y, 14, false);
           addParticle(world, {
             x: b.x,
             y: b.y,
