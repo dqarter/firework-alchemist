@@ -1,8 +1,10 @@
+import type { TipId } from './data/tips';
 import type { KitId } from './types';
 
 const KEYS = {
   LAST_KIT: 'hf_last_kit',
   SOUND: 'hf_sound',
+  TIPS_SEEN: 'hf_tips_seen',
 } as const;
 
 function safeGet(key: string): string | null {
@@ -41,4 +43,30 @@ export function loadSoundEnabled(): boolean {
 
 export function saveSoundEnabled(enabled: boolean): void {
   safeSet(KEYS.SOUND, enabled ? '1' : '0');
+}
+
+export function loadTipsSeen(): TipId[] {
+  const raw = safeGet(KEYS.TIPS_SEEN);
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((x): x is TipId => typeof x === 'string') as TipId[];
+    }
+  } catch {
+    // geçersiz JSON
+  }
+  return [];
+}
+
+export function saveTipsSeen(tips: readonly string[]): void {
+  try {
+    safeSet(KEYS.TIPS_SEEN, JSON.stringify(tips));
+  } catch {
+    // sessizce devam
+  }
+}
+
+export function resetTipsSeen(): void {
+  saveTipsSeen([]);
 }

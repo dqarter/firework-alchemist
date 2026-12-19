@@ -382,17 +382,41 @@ export type GameStateMode =
   | 'VICTORY'
   | 'GAME_OVER';
 
+export interface Snowflake {
+  x: number;
+  y: number;
+  r: number;
+  vy: number;
+  drift: number;
+  phase: number;
+  alpha: number;
+}
+
+export interface VictoryShowState {
+  timer: number;
+  duration: number;
+  burstTimer: number;
+  finished: boolean;
+}
+
 export interface WorldState {
   mode: GameStateMode;
   time: number;
   runTime: number;
-  roomIndex: number; // 1..5
+  roomIndex: number; // 1..5, 6=BOSS
   clockMinutes: number; // 0 -> 23:00, 50 -> 23:50, 60 -> 00:00
   kills: number;
   selectedKit: KitId;
   soundEnabled: boolean;
   noticeText: string;
   noticeTimer: number;
+  tipsSeen: string[];
+  activeTipText: string;
+  activeTipTimer: number;
+  usedColors: ColorPartId[];
+  usedBodies: BodyPartId[];
+  menuFireworkTimer: number;
+  victoryShow: VictoryShowState;
   player: Player;
   loadout: FireworkLoadout;
   ownedParts: AnyPartId[];
@@ -413,5 +437,6 @@ export interface WorldState {
   particles: Particle[];
   dashGhosts: DashGhost[];
   stars: Star[];
+  snowflakes: Snowflake[];
   camera: CameraState;
 }

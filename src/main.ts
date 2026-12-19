@@ -1,8 +1,9 @@
 import './style.css';
 import { CONFIG } from './config';
-import { renderArena, renderBackdrop } from './render';
+import { renderArena, renderBackdrop, renderShowEffects } from './render';
 import {
   applyRewardCard,
+  clearAllTips,
   createInitialWorld,
   equipPart,
   launchCurrentRoom,
@@ -10,6 +11,9 @@ import {
   startRunWithKit,
   toggleSound,
   updateGiftBox,
+  updateMenuFireworks,
+  updateSnowflakes,
+  updateVictoryShow,
 } from './state';
 import { updateBoss } from './systems/boss';
 import { resizeCanvas, updateCamera } from './systems/camera';
@@ -35,6 +39,7 @@ import {
   handleMenuClick,
 } from './ui/menus';
 import { drawRewardScreen, handleRewardClick } from './ui/reward';
+import { drawActiveTip, triggerTip, updateTips } from './ui/tips';
 import { drawWorkbench, handleWorkbenchClick } from './ui/workbench';
 
 const canvasEl = document.getElementById('game');
@@ -86,6 +91,9 @@ bindInput(canvas, input, {
         onToggleSound: () => {
           toggleSound(world);
         },
+        onResetTips: () => {
+          clearAllTips(world);
+        },
       });
       return;
     }
@@ -103,7 +111,12 @@ bindInput(canvas, input, {
     }
 
     if (world.mode === 'REWARD') {
-      handleRewardClick(world, x, y, (card) => applyRewardCard(world, card));
+      handleRewardClick(world, x, y, (card) => {
+        applyRewardCard(world, card);
+        if (world.mode === 'WORKBENCH' && world.roomIndex === 2) {
+          triggerTip(world, 'first_workbench');
+        }
+      });
       return;
     }
 
@@ -113,7 +126,12 @@ bindInput(canvas, input, {
         x,
         y,
         (partId) => equipPart(world, partId),
-        () => launchCurrentRoom(world),
+        () => {
+          launchCurrentRoom(world);
+          if (world.roomIndex === 1) {
+            triggerTip(world, 'room1_start');
+          }
+        },
       );
     }
   },
@@ -125,12 +143,34 @@ resizeCanvas(canvas, world.camera);
 function update(dt: number): void {
   world.time += dt;
   if (world.noticeTimer > 0) world.noticeTimer = Math.max(0, world.noticeTimer - dt);
+  updateTips(world, dt);
+  updateSnowflakes(world, dt);
   updateCamera(world.camera, dt);
+
+  if (world.mode === 'MENU') {
+    updateMenuFireworks(world, dt);
+    updateParticles(world, dt);
+    return;
+  }
 
   if (world.mode === 'ROOM') {
     world.runTime += dt;
     updatePlayer(world, input, dt);
     updateHeat(world.player, dt);
+
+    // İpuçları tetikleyicileri (Bölüm 14.1)
+    if (world.player.heat >= world.player.heatMax * 0.6) {
+      triggerTip(world, 'heat_60');
+    }
+    if (world.player.overheatLockTimer > 0) {
+      triggerTip(world, 'first_accident');
+    }
+    if (world.player.wetTimer > 0) {
+      triggerTip(world, 'first_wet');
+    }
+    if (world.boss && world.boss.active && world.boss.phase === 3) {
+      triggerTip(world, 'boss_phase3');
+    }
 
     if (
       input.mouseDown &&
@@ -141,7 +181,6 @@ function update(dt: number): void {
     }
 
     if (world.boss && world.boss.active) {
-      // Boss odasında da uyarı halkalarından gelen düşmanlar doğsun
       for (let i = world.spawns.length - 1; i >= 0; i--) {
         world.spawns[i].timer -= dt;
         if (world.spawns[i].timer <= 0) {
@@ -155,7 +194,11 @@ function update(dt: number): void {
       updateRoomSpawner(world, dt, () => {
         spawnGuaranteedGiftBox(world);
       });
+      const wasOpened = world.giftBox?.opened ?? false;
       updateGiftBox(world, dt);
+      if (!wasOpened && world.giftBox?.opened) {
+        triggerTip(world, 'first_gift');
+      }
     }
     updateRainZones(world, dt);
     updateEnemyProjectiles(world, dt);
@@ -163,7 +206,10 @@ function update(dt: number): void {
     updateProjectiles(world, dt);
     updateEnemies(world, dt);
     updateParticles(world, dt);
-  } else if (world.mode === 'GAME_OVER' || world.mode === 'VICTORY') {
+  } else if (world.mode === 'VICTORY') {
+    updateVictoryShow(world, dt);
+    updateParticles(world, dt);
+  } else if (world.mode === 'GAME_OVER') {
     updateParticles(world, dt);
   }
 }
@@ -171,6 +217,7 @@ function update(dt: number): void {
 function render(): void {
   if (world.mode === 'MENU') {
     renderBackdrop(ctx, world);
+    renderShowEffects(ctx, world);
     drawMainMenu(ctx, world, input);
   } else if (world.mode === 'KIT_SELECT') {
     renderBackdrop(ctx, world);
@@ -188,10 +235,16 @@ function render(): void {
     renderArena(ctx, world);
     drawHUD(ctx, world);
     drawPauseMenu(ctx, world, input);
-  } else if (world.mode === 'GAME_OVER' || world.mode === 'VICTORY') {
+  } else if (world.mode === 'VICTORY') {
+    renderBackdrop(ctx, world);
+    renderShowEffects(ctx, world);
+    drawEndScreen(ctx, world, input);
+  } else if (world.mode === 'GAME_OVER') {
     renderArena(ctx, world);
     drawEndScreen(ctx, world, input);
   }
+
+  drawActiveTip(ctx, world);
 }
 
 let lastTimestamp = 0;

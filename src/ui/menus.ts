@@ -55,11 +55,16 @@ function getMainMenuButtons(world: WorldState): MenuButton[] {
   const bh = 52;
   const cx = CONFIG.WIDTH / 2 - bw / 2;
   return [
-    { id: 'play', label: 'OYNA', rect: { x: cx, y: 400, w: bw, h: bh }, primary: true },
+    { id: 'play', label: 'OYNA', rect: { x: cx, y: 392, w: bw, h: bh }, primary: true },
     {
       id: 'sound',
       label: `SES: ${world.soundEnabled ? 'AÇIK' : 'KAPALI'}`,
-      rect: { x: cx, y: 472, w: bw, h: 46 },
+      rect: { x: cx, y: 462, w: bw, h: 44 },
+    },
+    {
+      id: 'reset_tips',
+      label: 'İPUÇLARINI SIFIRLA',
+      rect: { x: cx, y: 520, w: bw, h: 40 },
     },
   ];
 }
@@ -97,6 +102,7 @@ export interface MenuActions {
   onRestart: () => void;
   onMainMenu: () => void;
   onToggleSound: () => void;
+  onResetTips: () => void;
 }
 
 export function handleMenuClick(
@@ -110,6 +116,7 @@ export function handleMenuClick(
       if (pointInRect(x, y, btn.rect)) {
         if (btn.id === 'play') actions.onPlay();
         else if (btn.id === 'sound') actions.onToggleSound();
+        else if (btn.id === 'reset_tips') actions.onResetTips();
         return;
       }
     }
@@ -123,6 +130,8 @@ export function handleMenuClick(
         return;
       }
     }
+  } else if (world.mode === 'VICTORY' && !world.victoryShow.finished) {
+    world.victoryShow.finished = true;
   } else if (world.mode === 'GAME_OVER' || world.mode === 'VICTORY') {
     for (const btn of getEndButtons()) {
       if (pointInRect(x, y, btn.rect)) {
@@ -166,6 +175,12 @@ export function drawMainMenu(
 
   for (const btn of getMainMenuButtons(world)) {
     drawButton(ctx, btn, pointInRect(input.mouseX, input.mouseY, btn.rect));
+  }
+
+  if (world.noticeTimer > 0) {
+    ctx.fillStyle = '#ffe082';
+    ctx.font = 'bold 15px monospace';
+    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 594);
   }
 
   ctx.restore();
@@ -245,6 +260,32 @@ export function drawEndScreen(
 ): void {
   const isVictory = world.mode === 'VICTORY';
 
+  // Zafer: Gece Yarısı Gösterisi (8-10 sn — Bölüm 16)
+  if (isVictory && !world.victoryShow.finished) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.shadowColor = '#ffd27d';
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = '#ffd27d';
+    ctx.font = 'bold 42px monospace';
+    ctx.fillText('00:00', CONFIG.WIDTH / 2, 160);
+
+    ctx.shadowColor = '#ffae52';
+    ctx.shadowBlur = 32;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 68px monospace';
+    ctx.fillText('MUTLU YILLAR!', CONFIG.WIDTH / 2, 240);
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(220, 232, 255, 0.72)';
+    ctx.font = '14px monospace';
+    ctx.fillText('Gökyüzü aydınlandı! (Geçmek için tıkla)', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 36);
+    ctx.restore();
+    return;
+  }
+
   ctx.save();
   ctx.fillStyle = 'rgba(4, 6, 16, 0.82)';
   ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
@@ -254,16 +295,16 @@ export function drawEndScreen(
 
   ctx.fillStyle = isVictory ? '#ffd27d' : '#ff5768';
   ctx.font = 'bold 54px monospace';
-  ctx.fillText(isVictory ? 'EBEDİ GECE YENİLDİ!' : 'KARANLIK KAZANDI', CONFIG.WIDTH / 2, 180);
+  ctx.fillText(isVictory ? 'MUTLU YILLAR!' : 'KARANLIK KAZANDI', CONFIG.WIDTH / 2, 174);
 
   ctx.fillStyle = 'rgba(220, 232, 255, 0.86)';
   ctx.font = '18px monospace';
   ctx.fillText(
     isVictory
-      ? `Saat ${formatClock(world.clockMinutes)} — Yeni yıl başladı! Mutlu Yıllar!`
+      ? `Saat ${formatClock(world.clockMinutes)} — Ebedi Gece yenildi, yeni yıl başladı!`
       : `Ulaşılan Oda: ${world.roomIndex > 5 ? 'BOSS' : `${world.roomIndex}/5`}  ·  Saat: ${formatClock(world.clockMinutes)}`,
     CONFIG.WIDTH / 2,
-    248,
+    240,
   );
 
   // Özet istatistik kutusu

@@ -8,7 +8,14 @@ import {
   SLOT_LABELS,
 } from './data/parts';
 import { ROOMS } from './data/rooms';
-import { loadLastKit, loadSoundEnabled, saveLastKit, saveSoundEnabled } from './storage';
+import {
+  loadLastKit,
+  loadSoundEnabled,
+  loadTipsSeen,
+  resetTipsSeen,
+  saveLastKit,
+  saveSoundEnabled,
+} from './storage';
 import { createBoss } from './systems/boss';
 import { createCamera } from './systems/camera';
 import { spawnExplosionParticles } from './systems/particles';
@@ -22,9 +29,27 @@ import type {
   KitId,
   PowderPartId,
   RewardCard,
+  Snowflake,
   Star,
   WorldState,
 } from './types';
+
+function createSnowflakes(): Snowflake[] {
+  const list: Snowflake[] = [];
+  for (let i = 0; i < 65; i++) {
+    const far = Math.random() < 0.55;
+    list.push({
+      x: Math.random() * CONFIG.WIDTH,
+      y: Math.random() * CONFIG.HEIGHT,
+      r: far ? 1.1 + Math.random() * 1.1 : 2.0 + Math.random() * 1.6,
+      vy: far ? 18 + Math.random() * 18 : 34 + Math.random() * 24,
+      drift: (Math.random() - 0.5) * 22,
+      phase: Math.random() * Math.PI * 2,
+      alpha: far ? 0.22 + Math.random() * 0.2 : 0.4 + Math.random() * 0.3,
+    });
+  }
+  return list;
+}
 
 function createStars(): Star[] {
   const list: Star[] = [];
@@ -54,6 +79,13 @@ export function createInitialWorld(): WorldState {
     soundEnabled: loadSoundEnabled(),
     noticeText: '',
     noticeTimer: 0,
+    tipsSeen: loadTipsSeen(),
+    activeTipText: '',
+    activeTipTimer: 0,
+    usedColors: [kit.loadout.color],
+    usedBodies: [kit.loadout.body],
+    menuFireworkTimer: 0.9,
+    victoryShow: { timer: 0, duration: 9.0, burstTimer: 0.2, finished: false },
     player: createPlayer(),
     loadout: { ...kit.loadout },
     ownedParts: [
@@ -84,6 +116,7 @@ export function createInitialWorld(): WorldState {
     particles: [],
     dashGhosts: [],
     stars: createStars(),
+    snowflakes: createSnowflakes(),
     camera: createCamera(),
   };
 }
@@ -119,6 +152,9 @@ export function startRunWithKit(world: WorldState, kitId: KitId): void {
   world.noticeTimer = 0;
 
   world.loadout = { ...kit.loadout };
+  world.usedColors = [kit.loadout.color];
+  world.usedBodies = [kit.loadout.body];
+  world.victoryShow = { timer: 0, duration: 9.0, burstTimer: 0.2, finished: false };
   world.ownedParts = [
     kit.loadout.body,
     kit.loadout.powder,
@@ -177,10 +213,21 @@ export function grantPartOrUpgrade(
 export function equipPart(world: WorldState, partId: AnyPartId): void {
   if (!world.ownedParts.includes(partId)) return;
   const def = getPartDef(partId);
-  if (def.slot === 'body') world.loadout.body = partId as BodyPartId;
-  else if (def.slot === 'powder') world.loadout.powder = partId as PowderPartId;
-  else if (def.slot === 'fuse') world.loadout.fuse = partId as FusePartId;
-  else world.loadout.color = partId as ColorPartId;
+  if (def.slot === 'body') {
+    world.loadout.body = partId as BodyPartId;
+    if (!world.usedBodies.includes(world.loadout.body)) {
+      world.usedBodies.push(world.loadout.body);
+    }
+  } else if (def.slot === 'powder') {
+    world.loadout.powder = partId as PowderPartId;
+  } else if (def.slot === 'fuse') {
+    world.loadout.fuse = partId as FusePartId;
+  } else {
+    world.loadout.color = partId as ColorPartId;
+    if (!world.usedColors.includes(world.loadout.color)) {
+      world.usedColors.push(world.loadout.color);
+    }
+  }
 }
 
 export function spawnGuaranteedGiftBox(world: WorldState): void {
@@ -352,4 +399,80 @@ export function applyRewardCard(world: WorldState, card: RewardCard): void {
 export function toggleSound(world: WorldState): void {
   world.soundEnabled = !world.soundEnabled;
   saveSoundEnabled(world.soundEnabled);
+}
+
+export function clearAllTips(world: WorldState): void {
+  world.tipsSeen = [];
+  resetTipsSeen();
+  world.noticeText = 'İpuçları sıfırlandı!';
+  world.noticeTimer = 1.8;
+}
+
+export function updateSnowflakes(world: WorldState, dt: number): void {
+  for (let i = 0; i < world.snowflakes.length; i++) {
+    const s = world.snowflakes[i];
+    s.y += s.vy * dt;
+    s.x += (s.drift + Math.sin(world.time * 1.4 + s.phase) * 14) * dt;
+    if (s.y > CONFIG.HEIGHT + 8) {
+      s.y = -8;
+      s.x = Math.random() * CONFIG.WIDTH;
+    }
+    if (s.x < -8) s.x = CONFIG.WIDTH + 8;
+    else if (s.x > CONFIG.WIDTH + 8) s.x = -8;
+  }
+}
+
+export function updateMenuFireworks(world: WorldState, dt: number): void {
+  world.menuFireworkTimer -= dt;
+  if (world.menuFireworkTimer <= 0) {
+    world.menuFireworkTimer = 1.1 + Math.random() * 1.2;
+    const palette = ['#ff3b3b', '#3bc8ff', '#c23bff', '#ffd27d'];
+    const col = palette[Math.floor(Math.random() * palette.length)];
+    const fx = 120 + Math.random() * (CONFIG.WIDTH - 240);
+    const fy = 80 + Math.random() * 240;
+    world.explosions.push({ x: fx, y: fy, radius: 55 + Math.random() * 35, color: col, life: 0.3, maxLife: 0.3 });
+    spawnExplosionParticles(world, fx, fy, col, 28, 1.0);
+  }
+}
+
+export function updateVictoryShow(world: WorldState, dt: number): void {
+  const show = world.victoryShow;
+  if (show.finished) return;
+
+  show.timer += dt;
+  show.burstTimer -= dt;
+
+  if (show.burstTimer <= 0) {
+    show.burstTimer = 0.35 + Math.random() * 0.4;
+    const colors = world.usedColors.length > 0 ? world.usedColors : (['kirmizi', 'mavi', 'mor'] as ColorPartId[]);
+    const bodies = world.usedBodies.length > 0 ? world.usedBodies : (['roket'] as BodyPartId[]);
+    const colId = colors[Math.floor(Math.random() * colors.length)];
+    const bodyId = bodies[Math.floor(Math.random() * bodies.length)];
+    const hex = COLOR_PARTS[colId].hex;
+    const fx = 140 + Math.random() * (CONFIG.WIDTH - 280);
+    const fy = 110 + Math.random() * 290;
+    const rad = bodyId === 'mortar' ? 115 : bodyId === 'topac' ? 85 : 70;
+
+    world.explosions.push({ x: fx, y: fy, radius: rad, color: hex, life: 0.35, maxLife: 0.35 });
+    spawnExplosionParticles(world, fx, fy, hex, bodyId === 'mortar' ? 56 : 36, bodyId === 'mortar' ? 1.55 : 1.15);
+
+    if (colId === 'mor') {
+      for (let k = 0; k < 3; k++) {
+        const a = Math.random() * Math.PI * 2;
+        world.lightningBolts.push({
+          x1: fx,
+          y1: fy,
+          x2: fx + Math.cos(a) * 110,
+          y2: fy + Math.sin(a) * 110,
+          color: hex,
+          life: 0.24,
+          maxLife: 0.24,
+        });
+      }
+    }
+  }
+
+  if (show.timer >= show.duration) {
+    show.finished = true;
+  }
 }

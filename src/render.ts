@@ -108,14 +108,85 @@ function drawEclipseOverlay(ctx: CanvasRenderingContext2D, world: WorldState): v
   ctx.drawImage(eclipseCanvas, 0, 0);
 }
 
+function drawNewYearSkyline(ctx: CanvasRenderingContext2D, time: number): void {
+  // Alt kenarda zarif koyu yılbaşı şehir & çam silüeti + sıcak pencere ışıkları
+  ctx.save();
+  const baseY = CONFIG.HEIGHT;
+  ctx.fillStyle = 'rgba(7, 9, 24, 0.78)';
+  const buildings: [number, number, number][] = [
+    [0, 86, 95],
+    [95, 118, 72],
+    [167, 68, 84],
+    [251, 134, 88],
+    [339, 78, 76],
+    [415, 102, 92],
+    [507, 62, 70],
+    [577, 142, 96],
+    [673, 88, 82],
+    [755, 112, 86],
+    [841, 70, 74],
+    [915, 128, 90],
+    [1005, 82, 80],
+    [1085, 108, 96],
+    [1181, 76, 100],
+  ];
+
+  for (const [bx, bh, bw] of buildings) {
+    ctx.fillRect(bx, baseY - bh, bw - 3, bh);
+  }
+
+  // Sıcak sarı/altın yılbaşı pencere ışıkları
+  for (let i = 0; i < buildings.length; i++) {
+    const [bx, bh, bw] = buildings[i];
+    const cols = Math.floor((bw - 18) / 16);
+    const rows = Math.floor((bh - 22) / 18);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const hash = (i * 31 + r * 17 + c * 13) % 7;
+        if (hash < 3) continue;
+        const twinkle = 0.55 + 0.35 * Math.sin(time * 1.8 + i + r * 2 + c);
+        ctx.fillStyle =
+          hash === 6
+            ? `rgba(255, 140, 120, ${(0.35 * twinkle).toFixed(2)})`
+            : `rgba(255, 220, 130, ${(0.42 * twinkle).toFixed(2)})`;
+        ctx.fillRect(bx + 10 + c * 16, baseY - bh + 12 + r * 18, 6, 8);
+      }
+    }
+  }
+
+  // İki küçük karlı çam ağacı silüeti (köşelerde)
+  const drawPine = (px: number, scale: number): void => {
+    ctx.fillStyle = 'rgba(11, 20, 34, 0.85)';
+    for (let t = 0; t < 3; t++) {
+      const ty = baseY - 26 * scale - t * 22 * scale;
+      const tw = (36 - t * 8) * scale;
+      ctx.beginPath();
+      ctx.moveTo(px, ty - 28 * scale);
+      ctx.lineTo(px + tw, ty + 14 * scale);
+      ctx.lineTo(px - tw, ty + 14 * scale);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Tepede küçük altın yıldız
+    ctx.fillStyle = 'rgba(255, 224, 130, 0.75)';
+    ctx.beginPath();
+    ctx.arc(px, baseY - 98 * scale, 3 * scale, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  drawPine(54, 1.0);
+  drawPine(CONFIG.WIDTH - 58, 1.1);
+  ctx.restore();
+}
+
 export function renderBackdrop(ctx: CanvasRenderingContext2D, world: WorldState): void {
   const bg = ctx.createLinearGradient(0, 0, 0, CONFIG.HEIGHT);
-  bg.addColorStop(0, '#05060f');
-  bg.addColorStop(1, '#0d1030');
+  bg.addColorStop(0, '#040610');
+  bg.addColorStop(0.65, '#0b0f2a');
+  bg.addColorStop(1, '#12173d');
   ctx.fillStyle = bg;
   ctx.fillRect(-20, -20, CONFIG.WIDTH + 40, CONFIG.HEIGHT + 40);
 
-  ctx.strokeStyle = 'rgba(130, 150, 255, 0.045)';
+  ctx.strokeStyle = 'rgba(130, 150, 255, 0.04)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = 64; x < CONFIG.WIDTH; x += 64) {
@@ -136,6 +207,65 @@ export function renderBackdrop(ctx: CanvasRenderingContext2D, world: WorldState)
     ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  drawNewYearSkyline(ctx, world.time);
+
+  // Yağan kar taneleri
+  for (let i = 0; i < world.snowflakes.length; i++) {
+    const sf = world.snowflakes[i];
+    ctx.fillStyle = `rgba(235, 244, 255, ${sf.alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export function renderShowEffects(ctx: CanvasRenderingContext2D, world: WorldState): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  for (let i = 0; i < world.lightningBolts.length; i++) {
+    const bolt = world.lightningBolts[i];
+    const a = bolt.life / bolt.maxLife;
+    ctx.strokeStyle = bolt.color;
+    ctx.globalAlpha = a;
+    ctx.lineWidth = 3.5;
+    drawJaggedLine(ctx, bolt.x1, bolt.y1, bolt.x2, bolt.y2);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    drawJaggedLine(ctx, bolt.x1, bolt.y1, bolt.x2, bolt.y2);
+  }
+
+  for (let i = 0; i < world.explosions.length; i++) {
+    const ex = world.explosions[i];
+    const t = ex.life / ex.maxLife;
+    const r = ex.radius * (0.35 + (1 - t) * 0.65);
+    ctx.strokeStyle = ex.color;
+    ctx.globalAlpha = t * 0.9;
+    ctx.lineWidth = 4 * t + 1;
+    ctx.beginPath();
+    ctx.arc(ex.x, ex.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    if (t > 0.65) {
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = (t - 0.65) * 2.2;
+      ctx.beginPath();
+      ctx.arc(ex.x, ex.y, ex.radius * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < world.particles.length; i++) {
+    const pt = world.particles[i];
+    const alpha = clamp(pt.life / pt.maxLife, 0, 1);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.r * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
 }
 
 export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): void {
