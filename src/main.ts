@@ -119,7 +119,13 @@ bindInput(canvas, input, {
     }
   },
   onMouseDown: (rawX, rawY) => {
-    const uiPos = screenToUI(world.camera, rawX, rawY);
+    const isPortraitMenu =
+      world.mode === 'MENU' &&
+      world.camera.portrait &&
+      !world.recipeBookOpen &&
+      !world.customizeOpen &&
+      !world.leaderboardOpen;
+    const uiPos = isPortraitMenu ? { x: rawX, y: rawY } : screenToUI(world.camera, rawX, rawY);
     const x = uiPos.x;
     const y = uiPos.y;
     if (world.mode === 'MENU' || world.mode === 'PAUSED' || world.mode === 'GAME_OVER' || world.mode === 'VICTORY') {
@@ -332,11 +338,22 @@ function renderUIScaled(drawFn: (uiInput: typeof input) => void): void {
 
 function render(): void {
   if (world.mode === 'MENU') {
-    renderUIScaled((uiIn) => {
-      renderBackdrop(ctx, world);
+    const isPortraitMain =
+      world.camera.portrait &&
+      !world.recipeBookOpen &&
+      !world.customizeOpen &&
+      !world.leaderboardOpen;
+    if (isPortraitMain) {
+      renderBackdrop(ctx, world, true);
       renderShowEffects(ctx, world);
-      drawMainMenu(ctx, world, uiIn);
-    });
+      drawMainMenu(ctx, world, input);
+    } else {
+      renderUIScaled((uiIn) => {
+        renderBackdrop(ctx, world);
+        renderShowEffects(ctx, world);
+        drawMainMenu(ctx, world, uiIn);
+      });
+    }
   } else if (world.mode === 'KIT_SELECT') {
     renderUIScaled((uiIn) => {
       renderBackdrop(ctx, world);

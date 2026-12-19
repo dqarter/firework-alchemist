@@ -76,6 +76,21 @@ function drawButton(
 }
 
 function getMainMenuButtons(world: WorldState): MenuButton[] {
+  if (world.camera.portrait) {
+    const vw = world.camera.viewW;
+    const cx = vw / 2;
+    const bw = vw - 68;
+    const half = (bw - 14) / 2;
+    const leftX = cx - bw / 2;
+    return [
+      { id: 'play', label: '★ YENİ YIL GECESİNE BAŞLA ★', rect: { x: leftX, y: 420, w: bw, h: 64 }, primary: true },
+      { id: 'customize', label: 'USTA ÖZELLEŞTİR', rect: { x: leftX, y: 500, w: half, h: 54 } },
+      { id: 'leaderboard', label: `SKORLAR (${world.scores.length})`, rect: { x: leftX + half + 14, y: 500, w: half, h: 54 } },
+      { id: 'recipes', label: `TARİFLER (${world.discoveredRecipes.length}/${RECIPES.length})`, rect: { x: leftX, y: 568, w: half, h: 54 } },
+      { id: 'sound', label: `SES: ${world.soundEnabled ? 'AÇIK' : 'KAPALI'}`, rect: { x: leftX + half + 14, y: 568, w: half, h: 54 } },
+      { id: 'reset_tips', label: 'İPUÇLARINI SIFIRLA', rect: { x: cx - 140, y: 638, w: 280, h: 44 } },
+    ];
+  }
   const cx = CONFIG.WIDTH / 2;
   return [
     { id: 'play', label: '★  YENİ YIL GECESİNE BAŞLA  ★', rect: { x: cx - 210, y: 374, w: 420, h: 56 }, primary: true },
@@ -229,6 +244,151 @@ export function drawMainMenu(
   world: WorldState,
   input: InputState,
 ): void {
+  const isPortraitNative =
+    world.camera.portrait &&
+    !world.recipeBookOpen &&
+    !world.customizeOpen &&
+    !world.leaderboardOpen;
+
+  if (isPortraitNative) {
+    const vw = world.camera.viewW;
+    const vh = world.camera.viewH;
+    const cx = vw / 2;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(4, 6, 18, 0.38)';
+    ctx.fillRect(0, 0, vw, vh);
+
+    // Alt köşelerde ışıl ışıl Yılbaşı Çam Ağaçları + Kardan Adamlar
+    drawGrandPine(ctx, 76, vh - 12, 1.35, world.time, 3);
+    drawGrandPine(ctx, vw - 76, vh - 12, 1.35, world.time, 7);
+    drawDetailedSnowman(ctx, 160, vh - 24, world.time);
+    drawDetailedSnowman(ctx, vw - 160, vh - 24, world.time + 1.4);
+
+    // Merkez tam ekran 9:16 cam afiş kartı
+    ctx.fillStyle = 'rgba(10, 14, 34, 0.8)';
+    ctx.strokeStyle = 'rgba(255, 210, 125, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(18, 92, vw - 36, 624, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    // Tepe merkezde büyük parlayan Havai Fişekçi Amblemi
+    ctx.save();
+    const pulse = 1 + Math.sin(world.time * 4) * 0.04;
+    ctx.translate(cx, 92);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = '#0c1230';
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const rayColors = ['#ffe082', '#ff6b7a', '#5ce1ff', '#c77dff'];
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + world.time * 0.25;
+      ctx.strokeStyle = rayColors[i % rayColors.length];
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 12, Math.sin(a) * 12);
+      ctx.lineTo(Math.cos(a) * 32, Math.sin(a) * 32);
+      ctx.stroke();
+    }
+
+    ctx.rotate(-0.62);
+    ctx.fillStyle = '#d4a373';
+    ctx.fillRect(-2, 11, 4, 22);
+    ctx.fillStyle = '#e53948';
+    ctx.strokeStyle = '#fff3d6';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-8.5, -14, 17, 26, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffd27d';
+    ctx.fillRect(-8.5, -5, 17, 5);
+    ctx.beginPath();
+    ctx.moveTo(0, -29);
+    ctx.lineTo(-11, -13);
+    ctx.lineTo(11, -13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Altın yılbaşı rozet bandı
+    ctx.fillStyle = 'rgba(229, 57, 72, 0.25)';
+    ctx.strokeStyle = 'rgba(255, 210, 125, 0.78)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(cx - 170, 154, 340, 32, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffe082';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('★ YENİ YIL GECESİ · 23:00 → 00:00 ★', cx, 170);
+
+    // Parlayan başlık
+    ctx.save();
+    ctx.shadowColor = '#ffae52';
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 48px monospace';
+    ctx.fillText('HAVAİ FİŞEKÇİ', cx, 232);
+    ctx.restore();
+
+    ctx.fillStyle = '#ffd27d';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('2.5D YENİ YIL AKSİYON ROGUE-LIKE', cx, 272);
+
+    // Temiz 3 satırlık hikâye özeti (kart içine tam sığar)
+    ctx.fillStyle = 'rgba(224, 234, 255, 0.9)';
+    ctx.font = '14px monospace';
+    const storyMobile = [
+      'Grinch gece yarısını 23:59\'da dondurdu!',
+      '4 yuvalı tezgâhta kendi havai fişeğini tasarla,',
+      'kış yaratıklarını yen ve 00:00\'ı başlat!',
+    ];
+    storyMobile.forEach((line, i) => ctx.fillText(line, cx, 322 + i * 24));
+
+    for (const btn of getMainMenuButtons(world)) {
+      drawButton(ctx, btn, pointInRect(input.mouseX, input.mouseY, btn.rect));
+    }
+
+    // Alt istatistik kapsülü (butonlardan ferahça ayrı, çakışmasız)
+    const bestLabel = world.stats.bestRoom >= 6 ? 'BOSS' : `Oda ${world.stats.bestRoom}`;
+    ctx.fillStyle = 'rgba(8, 12, 30, 0.82)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(cx - 210, 742, 420, 36, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(215, 228, 255, 0.88)';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText(
+      `Koşular: ${world.stats.runs}  ·  Zaferler: ${world.stats.wins}  ·  En İyi: ${world.stats.bestRoom > 0 ? bestLabel : '-'}`,
+      cx,
+      760,
+    );
+
+    if (world.noticeTimer > 0) {
+      ctx.fillStyle = '#ffe082';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(world.noticeText, cx, 804);
+    }
+
+    ctx.restore();
+    return;
+  }
+
   ctx.save();
   ctx.fillStyle = 'rgba(4, 6, 18, 0.45)';
   ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);

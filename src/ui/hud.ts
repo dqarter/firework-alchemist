@@ -374,12 +374,12 @@ export function drawHUD(
     ctx.textAlign = 'center';
     ctx.font = 'bold 13px monospace';
     ctx.fillStyle = '#ffd27d';
-    ctx.fillText('Parlayan hediye kutusuna yürü!', vw / 2, vh - 26);
+    ctx.fillText('Parlayan hediye kutusuna yürü!', vw / 2, compact ? vh - 76 : vh - 26);
   } else if (world.roomDoors.length > 0) {
     ctx.textAlign = 'center';
     ctx.font = 'bold 13px monospace';
     ctx.fillStyle = '#ffd27d';
-    ctx.fillText('Parlayan kapılardan birine yürü!', vw / 2, vh - 26);
+    ctx.fillText('Parlayan kapılardan birine yürü!', vw / 2, compact ? vh - 76 : vh - 26);
   }
 
   // Sağ alt: Mini Radar (portre modda üst-sağ altına al, joystick/butonla çakışmasın)
