@@ -15,6 +15,7 @@ import {
   toggleSound,
   updateGiftBox,
   updateMenuFireworks,
+  updateRoomDoors,
   updateSnowflakes,
   updateVictoryShow,
 } from './state';
@@ -146,9 +147,6 @@ bindInput(canvas, input, {
       handleRewardClick(world, x, y, (card) => {
         playClick();
         applyRewardCard(world, card);
-        if (world.mode === 'WORKBENCH' && world.roomIndex === 2) {
-          triggerTip(world, 'first_workbench');
-        }
       });
       return;
     }
@@ -183,6 +181,12 @@ resizeCanvas(canvas, world.camera);
 function update(dt: number): void {
   world.time += dt;
   if (world.noticeTimer > 0) world.noticeTimer = Math.max(0, world.noticeTimer - dt);
+  if (world.roomBannerTimer > 0) {
+    world.roomBannerTimer = Math.max(0, world.roomBannerTimer - dt);
+  }
+  if (world.transitionAlpha > 0) {
+    world.transitionAlpha = Math.max(0, world.transitionAlpha - dt * 2.4);
+  }
   updateTips(world, dt);
   updateSnowflakes(world, dt);
   updateCamera(world.camera, dt);
@@ -238,6 +242,11 @@ function update(dt: number): void {
       updateGiftBox(world, dt);
       if (!wasOpened && world.giftBox?.opened) {
         triggerTip(world, 'first_gift');
+      }
+      const prevMode = world.mode;
+      updateRoomDoors(world);
+      if (prevMode === 'ROOM' && (world.mode as string) === 'WORKBENCH' && world.roomIndex === 2) {
+        triggerTip(world, 'first_workbench');
       }
     }
     updateRainZones(world, dt);

@@ -1,4 +1,5 @@
 import { CONFIG } from '../config';
+import { getArenaTheme } from '../data/arenas';
 import { formatLevelRoman } from '../data/parts';
 import { ROOMS } from '../data/rooms';
 import { computeFireworkStats } from '../systems/firework';
@@ -232,21 +233,61 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
       ctx.font = 'bold 28px monospace';
       ctx.fillText(world.boss.phaseBannerText, CONFIG.WIDTH / 2, 108);
     }
+  } else {
+    // 6 düğümlü Hades mini rota haritası (saatin hemen altında)
+    const nodes = 6;
+    const spacing = 26;
+    const startX = CONFIG.WIDTH / 2 - ((nodes - 1) * spacing) / 2;
+    const ny = 48;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(startX, ny);
+    ctx.lineTo(startX + (nodes - 1) * spacing, ny);
+    ctx.stroke();
+
+    for (let i = 1; i <= nodes; i++) {
+      const nx = startX + (i - 1) * spacing;
+      const cleared = i < world.roomIndex || (i === world.roomIndex && world.spawner.roomCleared);
+      const current = i === world.roomIndex;
+      const isBoss = i === 6;
+
+      ctx.beginPath();
+      ctx.arc(nx, ny, current ? 6 : 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = isBoss
+        ? current
+          ? '#c23bff'
+          : '#3a2255'
+        : cleared
+          ? '#ffd27d'
+          : current
+            ? '#ffffff'
+            : '#1d2444';
+      ctx.fill();
+      ctx.strokeStyle = current ? '#ffd27d' : 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
   }
 
-  // Sağ üst: Oda ve dalga
+  // Sağ üst: Oda adı ve dalga
   const totalWaves = getRoomWaveCount(world.roomIndex);
+  const theme = getArenaTheme(world.roomIndex);
   ctx.textAlign = 'right';
   ctx.font = 'bold 15px monospace';
   ctx.fillStyle = '#e6ecff';
   const roomHeader =
     world.boss && world.boss.active
-      ? 'BOSS: EBEDİ GECE'
-      : `ODA ${world.roomIndex}/${ROOMS.length} · DALGA ${world.spawner.waveIndex + 1}/${totalWaves}`;
-  ctx.fillText(roomHeader, CONFIG.WIDTH - 22, 24);
+      ? `BOSS · ${theme.name}`
+      : `ODA ${world.roomIndex}/${ROOMS.length} · ${theme.name}`;
+  ctx.fillText(roomHeader, CONFIG.WIDTH - 22, 22);
   ctx.font = '12px monospace';
   ctx.fillStyle = 'rgba(210, 224, 255, 0.65)';
-  ctx.fillText('[ESC] Duraklat', CONFIG.WIDTH - 22, 44);
+  const subRight =
+    world.boss && world.boss.active
+      ? '[ESC] Duraklat'
+      : `Dalga ${world.spawner.waveIndex + 1}/${totalWaves} · [ESC] Duraklat`;
+  ctx.fillText(subRight, CONFIG.WIDTH - 22, 42);
 
   // Oda temizlendi yazısı
   if (world.spawner.clearBannerTimer > 0) {
@@ -267,6 +308,11 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
     ctx.font = 'bold 15px monospace';
     ctx.fillStyle = '#ffd27d';
     ctx.fillText('Parlayan hediye kutusuna yürüyüp yeni parçanı al!', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 26);
+  } else if (world.roomDoors.length > 0) {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 15px monospace';
+    ctx.fillStyle = '#ffd27d';
+    ctx.fillText('Üstteki kapılardan birine yürüyerek sonraki odaya geç!', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 26);
   }
 
   ctx.restore();

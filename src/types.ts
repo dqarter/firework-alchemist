@@ -333,6 +333,18 @@ export interface HealPickup {
   phase: number;
 }
 
+export type DoorBonusKind = 'heal' | 'cooler' | 'boss';
+
+export interface RoomDoor {
+  x: number;
+  y: number;
+  radius: number;
+  title: string;
+  bonusLabel: string;
+  bonus: DoorBonusKind;
+  accent: string;
+}
+
 export interface GiftBox {
   x: number;
   y: number;
@@ -477,6 +489,9 @@ export interface WorldState {
   partLevels: PartLevels;
   spawner: SpawnerState;
   giftBox: GiftBox | null;
+  roomDoors: RoomDoor[];
+  roomBannerTimer: number;
+  transitionAlpha: number;
   rewardChoices: RewardCard[];
   projectiles: Projectile[];
   delayedExplosions: DelayedExplosion[];

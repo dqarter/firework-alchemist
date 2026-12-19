@@ -1,5 +1,6 @@
 import { playExplosion, playPickup, setAudioEnabled } from './audio';
 import { CONFIG } from './config';
+import { getArenaTheme } from './data/arenas';
 import { KITS } from './data/kits';
 import {
   ALL_PART_IDS,
@@ -122,6 +123,9 @@ export function createInitialWorld(): WorldState {
     },
     spawner: createSpawnerState(),
     giftBox: null,
+    roomDoors: [],
+    roomBannerTimer: 0,
+    transitionAlpha: 0,
     rewardChoices: [],
     projectiles: [],
     delayedExplosions: [],
@@ -158,6 +162,7 @@ export function clearArenaEntities(world: WorldState): void {
   world.damageNumbers.length = 0;
   world.dashGhosts.length = 0;
   world.giftBox = null;
+  world.roomDoors.length = 0;
 }
 
 export function startRunWithKit(world: WorldState, kitId: KitId): void {
@@ -204,8 +209,9 @@ export function startRunWithKit(world: WorldState, kitId: KitId): void {
 
 export function launchCurrentRoom(world: WorldState): void {
   clearArenaEntities(world);
+  // Hades tarzı: yeni odaya alt taraftan adım atar
   world.player.x = CONFIG.WIDTH / 2;
-  world.player.y = world.roomIndex > ROOMS.length ? CONFIG.HEIGHT - 140 : CONFIG.HEIGHT / 2;
+  world.player.y = CONFIG.HEIGHT - 135;
   world.player.vx = 0;
   world.player.vy = 0;
   world.player.heat = 0;
@@ -220,6 +226,8 @@ export function launchCurrentRoom(world: WorldState): void {
   world.player.wetTimer = 0;
   world.activeSlot = 0;
   world.loadout = world.loadouts[0];
+  world.roomBannerTimer = 2.4;
+  world.transitionAlpha = 0.85;
 
   if (world.roomIndex > ROOMS.length) {
     // BOSS: Ebedi Gece — ilk kez ulaşılınca İkinci Fişek kilidi kaydedilir (bildirim koşu sonunda!)
@@ -477,9 +485,65 @@ export function applyRewardCard(world: WorldState, card: RewardCard): void {
 
   world.rewardChoices = [];
 
-  // Oda 5 sonrası Boss (roomIndex = 6) öncesi Tezgâh açılır
-  world.roomIndex += 1;
-  world.mode = 'WORKBENCH';
+  // Hades tarzı: Ödül alındıktan sonra arenanın üst duvarında çıkış kapıları açılır!
+  const nextRoom = world.roomIndex + 1;
+  const nextTheme = getArenaTheme(nextRoom);
+  world.roomDoors.length = 0;
+
+  if (nextRoom > ROOMS.length) {
+    world.roomDoors.push({
+      x: CONFIG.WIDTH / 2,
+      y: 78,
+      radius: 42,
+      title: `BOSS · ${nextTheme.name}`,
+      bonusLabel: 'ATÖLYE → EBEDİ GECE',
+      bonus: 'boss',
+      accent: '#c23bff',
+    });
+  } else {
+    world.roomDoors.push(
+      {
+        x: CONFIG.WIDTH / 2 - 200,
+        y: 78,
+        radius: 42,
+        title: `ODA ${nextRoom} · ${nextTheme.name}`,
+        bonusLabel: '+20 CAN & ATÖLYE',
+        bonus: 'heal',
+        accent: '#4ce08a',
+      },
+      {
+        x: CONFIG.WIDTH / 2 + 200,
+        y: 78,
+        radius: 42,
+        title: `ODA ${nextRoom} · ${nextTheme.name}`,
+        bonusLabel: '+10 MAX ISI & ATÖLYE',
+        bonus: 'cooler',
+        accent: '#5ce1ff',
+      },
+    );
+  }
+
+  world.mode = 'ROOM';
+}
+
+export function updateRoomDoors(world: WorldState): void {
+  if (world.roomDoors.length === 0) return;
+  for (let i = 0; i < world.roomDoors.length; i++) {
+    const d = world.roomDoors[i];
+    const rr = d.radius + world.player.radius;
+    if (distSq(world.player.x, world.player.y, d.x, d.y) <= rr * rr) {
+      if (d.bonus === 'heal') {
+        world.player.hp = Math.min(world.player.maxHp, world.player.hp + 20);
+      } else if (d.bonus === 'cooler') {
+        world.player.heatMax += 10;
+      }
+      playPickup();
+      world.roomDoors.length = 0;
+      world.roomIndex += 1;
+      world.mode = 'WORKBENCH';
+      return;
+    }
+  }
 }
 
 export function toggleSound(world: WorldState): void {
@@ -496,10 +560,14 @@ export function clearAllTips(world: WorldState): void {
 }
 
 export function updateSnowflakes(world: WorldState, dt: number): void {
+  const theme = world.mode === 'ROOM' ? getArenaTheme(world.roomIndex) : null;
+  const speedMult = theme ? theme.snowSpeedMult : 1;
+  const wind = theme ? theme.snowWind : 0;
+
   for (let i = 0; i < world.snowflakes.length; i++) {
     const s = world.snowflakes[i];
-    s.y += s.vy * dt;
-    s.x += (s.drift + Math.sin(world.time * 1.4 + s.phase) * 14) * dt;
+    s.y += s.vy * speedMult * dt;
+    s.x += (s.drift + wind + Math.sin(world.time * 1.4 + s.phase) * 14) * dt;
     if (s.y > CONFIG.HEIGHT + 8) {
       s.y = -8;
       s.x = Math.random() * CONFIG.WIDTH;

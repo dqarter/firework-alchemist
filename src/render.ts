@@ -1,4 +1,10 @@
 import { CONFIG } from './config';
+import { getArenaTheme } from './data/arenas';
+import {
+  drawArenaThemeDetails,
+  drawRoomBanner,
+  drawRoomDoors,
+} from './renderArenaTheme';
 import { drawBoss, drawEnemy, drawPlayer, drawRainZones } from './renderEntities';
 import { clamp } from './systems/player';
 import type { GiftBox, WorldState } from './types';
@@ -179,14 +185,19 @@ function drawNewYearSkyline(ctx: CanvasRenderingContext2D, time: number): void {
 }
 
 export function renderBackdrop(ctx: CanvasRenderingContext2D, world: WorldState): void {
+  const theme =
+    world.mode === 'ROOM' || world.mode === 'PAUSED' || world.mode === 'REWARD'
+      ? getArenaTheme(world.roomIndex)
+      : null;
+
   const bg = ctx.createLinearGradient(0, 0, 0, CONFIG.HEIGHT);
-  bg.addColorStop(0, '#040610');
-  bg.addColorStop(0.65, '#0b0f2a');
-  bg.addColorStop(1, '#12173d');
+  bg.addColorStop(0, theme ? theme.bgTop : '#040610');
+  bg.addColorStop(0.65, theme ? theme.bgMid : '#0b0f2a');
+  bg.addColorStop(1, theme ? theme.bgBot : '#12173d');
   ctx.fillStyle = bg;
   ctx.fillRect(-20, -20, CONFIG.WIDTH + 40, CONFIG.HEIGHT + 40);
 
-  ctx.strokeStyle = 'rgba(130, 150, 255, 0.04)';
+  ctx.strokeStyle = theme ? theme.gridColor : 'rgba(130, 150, 255, 0.04)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = 64; x < CONFIG.WIDTH; x += 64) {
@@ -278,6 +289,8 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
   }
 
   renderBackdrop(ctx, world);
+  drawArenaThemeDetails(ctx, world);
+  drawRoomDoors(ctx, world.roomDoors, world.time);
   drawRainZones(ctx, world.rainZones, world.time);
 
   // Buz Yağmuru alanları (Tarif)
@@ -528,4 +541,11 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
   drawEclipseOverlay(ctx, world);
 
   ctx.restore();
+
+  // Oda adı banner'ı ve yumuşak geçiş perdesi (sarsıntıdan bağımsız)
+  drawRoomBanner(ctx, world);
+  if (world.transitionAlpha > 0) {
+    ctx.fillStyle = `rgba(3, 4, 12, ${world.transitionAlpha.toFixed(2)})`;
+    ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+  }
 }
