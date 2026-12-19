@@ -344,5 +344,69 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
     ctx.fillText('Üstteki kapılardan birine yürüyerek sonraki odaya geç!', CONFIG.WIDTH / 2, CONFIG.HEIGHT - 26);
   }
 
+  // Sağ alt: Geniş arena Mini Radarı (oyuncu, düşmanlar, hediye kutusu, kapılar, boss)
+  const mw = 160;
+  const mh = 100;
+  const mx = CONFIG.WIDTH - mw - 20;
+  const my = CONFIG.HEIGHT - mh - 20;
+  const sx = mw / CONFIG.WORLD_WIDTH;
+  const sy = mh / CONFIG.WORLD_HEIGHT;
+
+  ctx.fillStyle = 'rgba(6, 9, 22, 0.78)';
+  ctx.strokeStyle = 'rgba(255, 210, 125, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(mx, my, mw, mh, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Kamera görüş dikdörtgeni
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(
+    mx + world.camera.x * sx,
+    my + world.camera.y * sy,
+    CONFIG.WIDTH * sx,
+    CONFIG.HEIGHT * sy,
+  );
+
+  // Kapılar
+  for (let i = 0; i < world.roomDoors.length; i++) {
+    const d = world.roomDoors[i];
+    ctx.fillStyle = d.accent;
+    ctx.fillRect(mx + d.x * sx - 4, my + d.y * sy - 2, 8, 4);
+  }
+
+  // Hediye kutusu
+  if (world.giftBox && !world.giftBox.opened) {
+    ctx.fillStyle = '#ffe082';
+    ctx.beginPath();
+    ctx.arc(mx + world.giftBox.x * sx, my + world.giftBox.y * sy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Düşmanlar
+  ctx.fillStyle = '#ff5768';
+  for (let i = 0; i < world.enemies.length; i++) {
+    const e = world.enemies[i];
+    ctx.beginPath();
+    ctx.arc(mx + e.x * sx, my + e.y * sy, e.typeId === 'kara_bulut' ? 3.5 : 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Boss
+  if (world.boss && world.boss.active) {
+    ctx.fillStyle = '#c23bff';
+    ctx.beginPath();
+    ctx.arc(mx + world.boss.x * sx, my + world.boss.y * sy, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Oyuncu
+  ctx.fillStyle = '#5cff8d';
+  ctx.beginPath();
+  ctx.arc(mx + p.x * sx, my + p.y * sy, 3, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.restore();
 }

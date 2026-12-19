@@ -6,24 +6,12 @@ import { addParticle, spawnExplosionParticles } from './particles';
 import { clamp, damagePlayer, distSq } from './player';
 
 export function queueEdgeSpawn(world: WorldState, typeId: EnemyTypeId): void {
-  const margin = 42;
-  const side = Math.floor(Math.random() * 4);
-  let x = margin;
-  let y = margin;
-
-  if (side === 0) {
-    x = margin + Math.random() * (CONFIG.WIDTH - margin * 2);
-    y = margin;
-  } else if (side === 1) {
-    x = CONFIG.WIDTH - margin;
-    y = margin + Math.random() * (CONFIG.HEIGHT - margin * 2);
-  } else if (side === 2) {
-    x = margin + Math.random() * (CONFIG.WIDTH - margin * 2);
-    y = CONFIG.HEIGHT - margin;
-  } else {
-    x = margin;
-    y = margin + Math.random() * (CONFIG.HEIGHT - margin * 2);
-  }
+  // Oyuncunun etrafındaki geniş çemberde (arena içinde) doğsun ki haritanın öbür ucunda kalmasın
+  const p = world.player;
+  const ang = Math.random() * Math.PI * 2;
+  const dist = 360 + Math.random() * 240;
+  const x = clamp(p.x + Math.cos(ang) * dist, 64, CONFIG.WORLD_WIDTH - 64);
+  const y = clamp(p.y + Math.sin(ang) * dist, 96, CONFIG.WORLD_HEIGHT - 64);
 
   world.spawns.push({
     typeId,
@@ -109,9 +97,9 @@ export function updateEnemyProjectiles(world: WorldState, dt: number): void {
 
     if (
       ep.x < -30 ||
-      ep.x > CONFIG.WIDTH + 30 ||
+      ep.x > CONFIG.WORLD_WIDTH + 30 ||
       ep.y < -30 ||
-      ep.y > CONFIG.HEIGHT + 30
+      ep.y > CONFIG.WORLD_HEIGHT + 30
     ) {
       world.enemyProjectiles.splice(i, 1);
       continue;
@@ -124,13 +112,13 @@ export function updateEnemyProjectiles(world: WorldState, dt: number): void {
           const spd = Math.hypot(ep.vx, ep.vy) || 1;
           p.x = clamp(
             p.x + (ep.vx / spd) * ep.knockback,
-            p.radius,
-            CONFIG.WIDTH - p.radius,
+            p.radius + 24,
+            CONFIG.WORLD_WIDTH - p.radius - 24,
           );
           p.y = clamp(
             p.y + (ep.vy / spd) * ep.knockback,
-            p.radius,
-            CONFIG.HEIGHT - p.radius,
+            p.radius + 44,
+            CONFIG.WORLD_HEIGHT - p.radius - 24,
           );
         }
         damagePlayer(world, ep.damage, false);
@@ -296,8 +284,8 @@ export function updateEnemies(world: WorldState, dt: number): void {
     e.kbx *= decay;
     e.kby *= decay;
 
-    e.x = clamp(e.x, e.radius, CONFIG.WIDTH - e.radius);
-    e.y = clamp(e.y, e.radius, CONFIG.HEIGHT - e.radius);
+    e.x = clamp(e.x, e.radius + 24, CONFIG.WORLD_WIDTH - e.radius - 24);
+    e.y = clamp(e.y, e.radius + 44, CONFIG.WORLD_HEIGHT - e.radius - 24);
   }
 
   // Separation

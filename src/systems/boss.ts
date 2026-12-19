@@ -30,8 +30,8 @@ export function createBoss(): BossState {
 
   return {
     active: true,
-    x: CONFIG.WIDTH / 2,
-    y: 175,
+    x: CONFIG.WORLD_WIDTH / 2,
+    y: 340,
     radius: BOSS_RADIUS,
     hp: BOSS_MAX_HP,
     maxHp: BOSS_MAX_HP,
@@ -231,8 +231,8 @@ export function updateBoss(world: WorldState, dt: number): void {
 
   if (boss.phase === 1) {
     boss.driftPhase += dt * 0.75 * speedMult;
-    boss.x = CONFIG.WIDTH / 2 + Math.sin(boss.driftPhase) * 260;
-    boss.y = 175 + Math.cos(boss.driftPhase * 1.3) * 24;
+    boss.x = CONFIG.WORLD_WIDTH / 2 + Math.sin(boss.driftPhase) * 340;
+    boss.y = 340 + Math.cos(boss.driftPhase * 1.3) * 36;
 
     boss.attackTimer -= dt;
     if (boss.attackTimer <= 0) {
@@ -247,8 +247,8 @@ export function updateBoss(world: WorldState, dt: number): void {
     }
   } else if (boss.phase === 2) {
     boss.driftPhase += dt * 0.9 * speedMult;
-    boss.x = CONFIG.WIDTH / 2 + Math.sin(boss.driftPhase) * 220;
-    boss.y = 195 + Math.sin(boss.driftPhase * 2) * 30;
+    boss.x = CONFIG.WORLD_WIDTH / 2 + Math.sin(boss.driftPhase) * 300;
+    boss.y = 380 + Math.sin(boss.driftPhase * 2) * 44;
 
     boss.attackTimer -= dt;
     if (boss.attackTimer <= 0) {
@@ -272,8 +272,8 @@ export function updateBoss(world: WorldState, dt: number): void {
     const dx = world.player.x - boss.x;
     const dy = world.player.y - boss.y;
     const len = Math.hypot(dx, dy) || 1;
-    boss.x = clamp(boss.x + (dx / len) * 50 * speedMult * dt, boss.radius, CONFIG.WIDTH - boss.radius);
-    boss.y = clamp(boss.y + (dy / len) * 50 * speedMult * dt, boss.radius, CONFIG.HEIGHT - boss.radius);
+    boss.x = clamp(boss.x + (dx / len) * 50 * speedMult * dt, boss.radius + 24, CONFIG.WORLD_WIDTH - boss.radius - 24);
+    boss.y = clamp(boss.y + (dy / len) * 50 * speedMult * dt, boss.radius + 44, CONFIG.WORLD_HEIGHT - boss.radius - 24);
 
     if (boss.spiralActiveTimer > 0) {
       boss.spiralActiveTimer = Math.max(0, boss.spiralActiveTimer - dt);

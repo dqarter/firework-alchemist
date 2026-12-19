@@ -48,13 +48,15 @@ export function fireWeapon(world: WorldState, input: InputState): void {
       trailTimer: 0,
     });
   } else if (stats.body.id === 'mortar') {
-    const dx = input.mouseX - p.x;
-    const dy = input.mouseY - p.y;
+    const aimX = input.mouseX + world.camera.x;
+    const aimY = input.mouseY + world.camera.y;
+    const dx = aimX - p.x;
+    const dy = aimY - p.y;
     const dist = Math.hypot(dx, dy);
     const clampedDist = Math.min(dist, stats.range);
     const ang = dist > 0.001 ? Math.atan2(dy, dx) : p.angle;
-    const tx = clamp(p.x + Math.cos(ang) * clampedDist, 16, CONFIG.WIDTH - 16);
-    const ty = clamp(p.y + Math.sin(ang) * clampedDist, 16, CONFIG.HEIGHT - 16);
+    const tx = clamp(p.x + Math.cos(ang) * clampedDist, 30, CONFIG.WORLD_WIDTH - 30);
+    const ty = clamp(p.y + Math.sin(ang) * clampedDist, 48, CONFIG.WORLD_HEIGHT - 30);
 
     world.projectiles.push({
       kind: 'mortar',
@@ -141,13 +143,13 @@ export function updateProjectiles(world: WorldState, dt: number): void {
       if (
         !exploded &&
         (b.rangeLeft <= 0 ||
-          b.x <= b.radius ||
-          b.x >= CONFIG.WIDTH - b.radius ||
-          b.y <= b.radius ||
-          b.y >= CONFIG.HEIGHT - b.radius)
+          b.x <= b.radius + 20 ||
+          b.x >= CONFIG.WORLD_WIDTH - b.radius - 20 ||
+          b.y <= b.radius + 36 ||
+          b.y >= CONFIG.WORLD_HEIGHT - b.radius - 20)
       ) {
-        b.x = clamp(b.x, b.radius, CONFIG.WIDTH - b.radius);
-        b.y = clamp(b.y, b.radius, CONFIG.HEIGHT - b.radius);
+        b.x = clamp(b.x, b.radius + 20, CONFIG.WORLD_WIDTH - b.radius - 20);
+        b.y = clamp(b.y, b.radius + 36, CONFIG.WORLD_HEIGHT - b.radius - 20);
         exploded = true;
       }
 
@@ -229,13 +231,13 @@ export function updateProjectiles(world: WorldState, dt: number): void {
 
         let hitStop = false;
         if (
-          b.x <= b.radius ||
-          b.x >= CONFIG.WIDTH - b.radius ||
-          b.y <= b.radius ||
-          b.y >= CONFIG.HEIGHT - b.radius
+          b.x <= b.radius + 20 ||
+          b.x >= CONFIG.WORLD_WIDTH - b.radius - 20 ||
+          b.y <= b.radius + 36 ||
+          b.y >= CONFIG.WORLD_HEIGHT - b.radius - 20
         ) {
-          b.x = clamp(b.x, b.radius, CONFIG.WIDTH - b.radius);
-          b.y = clamp(b.y, b.radius, CONFIG.HEIGHT - b.radius);
+          b.x = clamp(b.x, b.radius + 20, CONFIG.WORLD_WIDTH - b.radius - 20);
+          b.y = clamp(b.y, b.radius + 36, CONFIG.WORLD_HEIGHT - b.radius - 20);
           hitStop = true;
         } else {
           for (let j = 0; j < world.enemies.length; j++) {

@@ -1,7 +1,9 @@
 export const CONFIG = {
-  // Çözünürlük ve döngü
+  // Çözünürlük (viewport) ve geniş arena (dünya)
   WIDTH: 1280,
   HEIGHT: 720,
+  WORLD_WIDTH: 1920,
+  WORLD_HEIGHT: 1200,
   MAX_DT: 0.05,
 
   // Fişek temel değerleri (Bölüm 5.1)

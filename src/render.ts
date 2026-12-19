@@ -1,7 +1,6 @@
 import { CONFIG } from './config';
-import { getArenaTheme } from './data/arenas';
 import {
-  drawArenaThemeDetails,
+  drawArenaWorld,
   drawRoomBanner,
   drawRoomDoors,
 } from './renderArenaTheme';
@@ -62,21 +61,23 @@ function drawEclipseOverlay(ctx: CanvasRenderingContext2D, world: WorldState): v
     eclipseCtx.fill();
   };
 
-  // Oyuncunun çevresinde r=220 görüş alanı
-  punchLight(world.player.x, world.player.y, 220);
+  // Oyuncunun çevresinde r=220 görüş alanı (ekran koordinatında)
+  const camX = world.camera.x;
+  const camY = world.camera.y;
+  punchLight(world.player.x - camX, world.player.y - camY, 220);
 
   // Boss'un silüeti hafif görünsün
-  punchLight(world.boss.x, world.boss.y, 125);
+  punchLight(world.boss.x - camX, world.boss.y - camY, 125);
 
   // Fişekler ve patlamalar karanlığı geçici aydınlatır
   for (let i = 0; i < world.projectiles.length; i++) {
     const b = world.projectiles[i];
     const py = b.kind === 'mortar' ? b.y - b.z : b.y;
-    punchLight(b.x, py, 95);
+    punchLight(b.x - camX, py - camY, 95);
   }
   for (let i = 0; i < world.explosions.length; i++) {
     const ex = world.explosions[i];
-    punchLight(ex.x, ex.y, ex.radius * 2.2);
+    punchLight(ex.x - camX, ex.y - camY, ex.radius * 2.2);
   }
 
   eclipseCtx.restore();
@@ -136,20 +137,15 @@ function drawNewYearSkyline(ctx: CanvasRenderingContext2D, time: number): void {
 }
 
 export function renderBackdrop(ctx: CanvasRenderingContext2D, world: WorldState): void {
-  const theme =
-    world.mode === 'ROOM' || world.mode === 'PAUSED' || world.mode === 'REWARD'
-      ? getArenaTheme(world.roomIndex)
-      : null;
-
   const bg = ctx.createLinearGradient(0, 0, 0, CONFIG.HEIGHT);
-  bg.addColorStop(0, theme ? theme.bgTop : '#040610');
-  bg.addColorStop(0.65, theme ? theme.bgMid : '#0b0f2a');
-  bg.addColorStop(1, theme ? theme.bgBot : '#12173d');
+  bg.addColorStop(0, '#040610');
+  bg.addColorStop(0.65, '#0b0f2a');
+  bg.addColorStop(1, '#12173d');
   ctx.fillStyle = bg;
   ctx.fillRect(-20, -20, CONFIG.WIDTH + 40, CONFIG.HEIGHT + 40);
 
-  // İzometrik 2:1 elmas (Hades tarzı) zemin döşemesi
-  ctx.strokeStyle = theme ? theme.gridColor : 'rgba(130, 150, 255, 0.05)';
+  // İzometrik 2:1 elmas zemin döşemesi
+  ctx.strokeStyle = 'rgba(130, 150, 255, 0.05)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   const step = 96;
@@ -160,24 +156,6 @@ export function renderBackdrop(ctx: CanvasRenderingContext2D, world: WorldState)
     ctx.lineTo(x - CONFIG.HEIGHT * 2, CONFIG.HEIGHT);
   }
   ctx.stroke();
-
-  // 2.5D yükseltilmiş yılbaşı meydan duvarı (üst taş korkuluk + alt kenar derinliği)
-  if (theme) {
-    ctx.fillStyle = 'rgba(10, 14, 32, 0.72)';
-    ctx.fillRect(0, 0, CONFIG.WIDTH, 34);
-    ctx.fillStyle = 'rgba(225, 240, 255, 0.16)';
-    ctx.fillRect(0, 32, CONFIG.WIDTH, 4);
-
-    // Alt kenar 2.5D taş çıkıntı + buz sarkıtları
-    ctx.fillStyle = 'rgba(5, 7, 18, 0.8)';
-    ctx.fillRect(0, CONFIG.HEIGHT - 16, CONFIG.WIDTH, 16);
-    ctx.strokeStyle = 'rgba(190, 225, 255, 0.25)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, CONFIG.HEIGHT - 16);
-    ctx.lineTo(CONFIG.WIDTH, CONFIG.HEIGHT - 16);
-    ctx.stroke();
-  }
 
   for (let i = 0; i < world.stars.length; i++) {
     const st = world.stars[i];
@@ -293,14 +271,17 @@ export function renderShowEffects(ctx: CanvasRenderingContext2D, world: WorldSta
 export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): void {
   ctx.save();
 
+  let sx = 0;
+  let sy = 0;
   if (world.camera.shakeTimer > 0 && world.camera.shakeMag > 0) {
-    const sx = (Math.random() - 0.5) * 2 * world.camera.shakeMag;
-    const sy = (Math.random() - 0.5) * 2 * world.camera.shakeMag;
-    ctx.translate(sx, sy);
+    sx = (Math.random() - 0.5) * 2 * world.camera.shakeMag;
+    sy = (Math.random() - 0.5) * 2 * world.camera.shakeMag;
   }
 
-  renderBackdrop(ctx, world);
-  drawArenaThemeDetails(ctx, world);
+  // Kamera dönüşümü: geniş 1920x1200 dünyayı takip et
+  ctx.translate(-Math.round(world.camera.x) + sx, -Math.round(world.camera.y) + sy);
+
+  drawArenaWorld(ctx, world);
   drawRoomDoors(ctx, world.roomDoors, world.time);
   drawRainZones(ctx, world.rainZones, world.time);
 
@@ -598,10 +579,19 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
     ctx.restore();
   }
 
-  // Faz 2 "Tutulma" karanlık katmanı
-  drawEclipseOverlay(ctx, world);
+  ctx.restore(); // dünya / kamera dönüşümü sonu
 
-  ctx.restore();
+  // Ekran üstü yağan kar taneleri (paralaks hissi)
+  for (let i = 0; i < world.snowflakes.length; i++) {
+    const sf = world.snowflakes[i];
+    ctx.fillStyle = `rgba(235, 244, 255, ${sf.alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Faz 2 "Tutulma" karanlık katmanı (ekran koordinatında)
+  drawEclipseOverlay(ctx, world);
 
   // Oda adı banner'ı ve yumuşak geçiş perdesi (sarsıntıdan bağımsız)
   drawRoomBanner(ctx, world);

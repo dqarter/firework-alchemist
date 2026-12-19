@@ -186,8 +186,8 @@ export function triggerExplosion(world: WorldState, opts: ExplosionOptions): voi
         const ang = (k * Math.PI * 2) / 5 + (Math.random() - 0.5) * 0.5;
         const dist = radius * (0.65 + Math.random() * 0.55);
         world.delayedExplosions.push({
-          x: clamp(x + Math.cos(ang) * dist, 20, CONFIG.WIDTH - 20),
-          y: clamp(y + Math.sin(ang) * dist, 20, CONFIG.HEIGHT - 20),
+          x: clamp(x + Math.cos(ang) * dist, 30, CONFIG.WORLD_WIDTH - 30),
+          y: clamp(y + Math.sin(ang) * dist, 48, CONFIG.WORLD_HEIGHT - 30),
           radius: radius * 0.65,
           damage: damage * 0.4,
           colorPart,

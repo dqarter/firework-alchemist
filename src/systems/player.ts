@@ -17,8 +17,8 @@ export function distSq(ax: number, ay: number, bx: number, by: number): number {
 
 export function createPlayer(): Player {
   return {
-    x: CONFIG.WIDTH / 2,
-    y: CONFIG.HEIGHT / 2,
+    x: CONFIG.WORLD_WIDTH / 2,
+    y: CONFIG.WORLD_HEIGHT / 2,
     vx: 0,
     vy: 0,
     angle: 0,
@@ -87,7 +87,10 @@ export function damagePlayer(
 export function updatePlayer(world: WorldState, input: InputState, dt: number): void {
   const p = world.player;
 
-  p.angle = Math.atan2(input.mouseY - p.y, input.mouseX - p.x);
+  // Fare koordinatını dünya koordinatına çevir (kamera takipli)
+  const aimX = input.mouseX + world.camera.x;
+  const aimY = input.mouseY + world.camera.y;
+  p.angle = Math.atan2(aimY - p.y, aimX - p.x);
 
   if (p.iframeTimer > 0) p.iframeTimer = Math.max(0, p.iframeTimer - dt);
   if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
@@ -112,8 +115,8 @@ export function updatePlayer(world: WorldState, input: InputState, dt: number): 
     p.vy = move.y * CONFIG.PLAYER_SPEED;
   }
 
-  p.x = clamp(p.x + p.vx * dt, p.radius, CONFIG.WIDTH - p.radius);
-  p.y = clamp(p.y + p.vy * dt, p.radius, CONFIG.HEIGHT - p.radius);
+  p.x = clamp(p.x + p.vx * dt, p.radius + 24, CONFIG.WORLD_WIDTH - p.radius - 24);
+  p.y = clamp(p.y + p.vy * dt, p.radius + 44, CONFIG.WORLD_HEIGHT - p.radius - 24);
 
   for (let i = world.dashGhosts.length - 1; i >= 0; i--) {
     world.dashGhosts[i].life -= dt;

@@ -20,7 +20,7 @@ import {
   updateVictoryShow,
 } from './state';
 import { updateBoss } from './systems/boss';
-import { resizeCanvas, updateCamera } from './systems/camera';
+import { followCamera, resizeCanvas, updateCamera } from './systems/camera';
 import { updateDelayedExplosions } from './systems/combat';
 import {
   spawnEnemy,
@@ -202,6 +202,7 @@ function update(dt: number): void {
     setMusicMode(world.boss && world.boss.active ? 'boss' : 'combat');
     world.runTime += dt;
     updatePlayer(world, input, dt);
+    followCamera(world.camera, world.player.x, world.player.y, dt);
     updateHeat(world, dt);
 
     // İpuçları tetikleyicileri (Bölüm 14.1)

@@ -26,7 +26,7 @@ import {
   saveStats,
 } from './storage';
 import { createBoss } from './systems/boss';
-import { createCamera } from './systems/camera';
+import { createCamera, snapCameraTo } from './systems/camera';
 import { spawnExplosionParticles } from './systems/particles';
 import { createPlayer, distSq } from './systems/player';
 import { ARENA_CENTER, createSpawnerState, startRoomWaves } from './systems/spawner';
@@ -209,9 +209,10 @@ export function startRunWithKit(world: WorldState, kitId: KitId): void {
 
 export function launchCurrentRoom(world: WorldState): void {
   clearArenaEntities(world);
-  // Hades tarzı: yeni odaya alt taraftan adım atar
-  world.player.x = CONFIG.WIDTH / 2;
-  world.player.y = CONFIG.HEIGHT - 135;
+  // Hades tarzı: geniş arenanın alt orta kapısından adım atar
+  world.player.x = CONFIG.WORLD_WIDTH / 2;
+  world.player.y = CONFIG.WORLD_HEIGHT - 170;
+  snapCameraTo(world.camera, world.player.x, world.player.y);
   world.player.vx = 0;
   world.player.vy = 0;
   world.player.heat = 0;
@@ -492,9 +493,9 @@ export function applyRewardCard(world: WorldState, card: RewardCard): void {
 
   if (nextRoom > ROOMS.length) {
     world.roomDoors.push({
-      x: CONFIG.WIDTH / 2,
-      y: 78,
-      radius: 42,
+      x: CONFIG.WORLD_WIDTH / 2,
+      y: 105,
+      radius: 44,
       title: `BOSS · ${nextTheme.name}`,
       bonusLabel: 'ATÖLYE → EBEDİ GECE',
       bonus: 'boss',
@@ -503,18 +504,18 @@ export function applyRewardCard(world: WorldState, card: RewardCard): void {
   } else {
     world.roomDoors.push(
       {
-        x: CONFIG.WIDTH / 2 - 200,
-        y: 78,
-        radius: 42,
+        x: CONFIG.WORLD_WIDTH / 2 - 220,
+        y: 105,
+        radius: 44,
         title: `ODA ${nextRoom} · ${nextTheme.name}`,
         bonusLabel: '+20 CAN & ATÖLYE',
         bonus: 'heal',
         accent: '#4ce08a',
       },
       {
-        x: CONFIG.WIDTH / 2 + 200,
-        y: 78,
-        radius: 42,
+        x: CONFIG.WORLD_WIDTH / 2 + 220,
+        y: 105,
+        radius: 44,
         title: `ODA ${nextRoom} · ${nextTheme.name}`,
         bonusLabel: '+10 MAX ISI & ATÖLYE',
         bonus: 'cooler',

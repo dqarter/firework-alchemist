@@ -107,11 +107,11 @@ export function updateRoomSpawner(
   sp.clearBannerTimer = 2.6;
   world.clockMinutes = Math.min(50, world.clockMinutes + 10);
 
-  // Küçük havai fişek kutlaması
+  // Küçük havai fişek kutlaması (oyuncunun etrafında)
   const colors = ['#ff3b3b', '#3bc8ff', '#c23bff', '#ffd27d'];
   for (let i = 0; i < 4; i++) {
-    const fx = 240 + i * 260 + (Math.random() - 0.5) * 80;
-    const fy = 150 + Math.random() * 140;
+    const fx = world.player.x + (i - 1.5) * 180 + (Math.random() - 0.5) * 60;
+    const fy = world.player.y - 110 + (Math.random() - 0.5) * 80;
     spawnExplosionParticles(world, fx, fy, colors[i % colors.length], 24, 1.0);
   }
 
@@ -130,6 +130,6 @@ export function formatClock(clockMinutes: number): string {
 }
 
 export const ARENA_CENTER = {
-  x: CONFIG.WIDTH / 2,
-  y: CONFIG.HEIGHT / 2,
+  x: CONFIG.WORLD_WIDTH / 2,
+  y: CONFIG.WORLD_HEIGHT / 2,
 };
