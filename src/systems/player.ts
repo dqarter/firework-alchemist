@@ -1,4 +1,4 @@
-import { playPickup } from '../audio';
+import { playDash, playPickup } from '../audio';
 import { CONFIG } from '../config';
 import type { InputState, Player, WorldState } from '../types';
 import { addShake } from './camera';
@@ -67,6 +67,7 @@ export function tryDash(world: WorldState, input: InputState): void {
   p.iframeTimer = Math.max(p.iframeTimer, CONFIG.DASH_DURATION);
 
   spawnExplosionParticles(world, p.x, p.y, '#ffd27d', 8, 0.55);
+  playDash();
 }
 
 export function damagePlayer(

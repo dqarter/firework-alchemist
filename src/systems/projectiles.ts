@@ -30,7 +30,7 @@ export function fireWeapon(world: WorldState, input: InputState): void {
     return;
   }
 
-  playShoot();
+  playShoot(stats.body.id);
 
   const muzzleDist = p.radius + 10;
   const sx = p.x + Math.cos(p.angle) * muzzleDist;

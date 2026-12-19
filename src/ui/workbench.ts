@@ -25,6 +25,7 @@ interface Rect {
 
 interface InvButton {
   partId: AnyPartId;
+  owned: boolean;
   rect: Rect;
 }
 
@@ -33,11 +34,7 @@ function pointInRect(px: number, py: number, r: Rect): boolean {
 }
 
 function getLaunchButtonRect(): Rect {
-  return { x: CONFIG.WIDTH - 290, y: CONFIG.HEIGHT - 92, w: 230, h: 56 };
-}
-
-function getTabRect(slotIdx: 0 | 1): Rect {
-  return { x: 60 + slotIdx * 200, y: 102, w: 188, h: 32 };
+  return { x: CONFIG.WIDTH - 280, y: CONFIG.HEIGHT - 96, w: 224, h: 64 };
 }
 
 function getSlotIds(slot: SlotType): readonly AnyPartId[] {
@@ -48,7 +45,7 @@ function getSlotIds(slot: SlotType): readonly AnyPartId[] {
 }
 
 function getEquippedId(world: WorldState, slot: SlotType): AnyPartId {
-  const active = world.loadouts[world.dualActiveInRun ? world.workbenchSlot : 0];
+  const active = world.loadouts[0];
   if (slot === 'body') return active.body;
   if (slot === 'powder') return active.powder;
   if (slot === 'fuse') return active.fuse;
@@ -57,20 +54,22 @@ function getEquippedId(world: WorldState, slot: SlotType): AnyPartId {
 
 function getInventoryButtons(world: WorldState): InvButton[] {
   const buttons: InvButton[] = [];
-  const startX = 500;
-  let y = 136;
+  const startX = 486;
+  const rowH = 104;
+  const startY = 128;
 
-  for (const slot of SLOT_ORDER) {
-    const ownedInSlot = getSlotIds(slot).filter((id) => world.ownedParts.includes(id));
-    let x = startX;
-    for (const partId of ownedInSlot) {
+  for (let row = 0; row < SLOT_ORDER.length; row++) {
+    const slot = SLOT_ORDER[row];
+    const allInSlot = getSlotIds(slot);
+    const y = startY + row * rowH;
+    for (let col = 0; col < allInSlot.length; col++) {
+      const partId = allInSlot[col];
       buttons.push({
         partId,
-        rect: { x, y: y + 26, w: 222, h: 66 },
+        owned: world.ownedParts.includes(partId),
+        rect: { x: startX + col * 246, y: y + 6, w: 232, h: 78 },
       });
-      x += 238;
     }
-    y += 108;
   }
   return buttons;
 }
@@ -87,20 +86,9 @@ export function handleWorkbenchClick(
     return;
   }
 
-  if (world.dualActiveInRun) {
-    if (pointInRect(x, y, getTabRect(0))) {
-      world.workbenchSlot = 0;
-      return;
-    }
-    if (pointInRect(x, y, getTabRect(1))) {
-      world.workbenchSlot = 1;
-      return;
-    }
-  }
-
   const buttons = getInventoryButtons(world);
   for (const btn of buttons) {
-    if (pointInRect(x, y, btn.rect)) {
+    if (btn.owned && pointInRect(x, y, btn.rect)) {
       onEquip(btn.partId);
       return;
     }
@@ -117,139 +105,131 @@ export function drawWorkbench(
   const activeRecipe = findActiveRecipe(editedLoadout);
 
   ctx.save();
-  ctx.fillStyle = 'rgba(5, 7, 18, 0.92)';
+  ctx.fillStyle = 'rgba(5, 7, 18, 0.93)';
   ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 
-  // Üst başlık
+  // Üst başlık barı
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 28px monospace';
-  ctx.fillText('ATÖLYE TEZGÂHI', 60, 56);
+  ctx.fillText('ATÖLYE TEZGÂHI', 56, 46);
 
-  ctx.fillStyle = 'rgba(205, 220, 255, 0.72)';
-  ctx.font = '14px monospace';
+  ctx.fillStyle = 'rgba(210, 224, 255, 0.72)';
+  ctx.font = '13px monospace';
   ctx.fillText(
-    'Sağdaki envanterden bir parçaya tıklayarak fişeğini yeniden kur.',
-    60,
-    88,
+    'Sağdaki parçaya tıklayarak soldaki ilgili yuvaya tak — altta anlık önizlemeyi izle!',
+    56,
+    74,
   );
 
-  // Sağ üst: Sıradaki oda ve saat
+  // Sağ üst: Sıradaki oda & saat
   ctx.textAlign = 'right';
   ctx.fillStyle = world.roomIndex > 5 ? '#ff7b9c' : '#ffd27d';
-  ctx.font = 'bold 18px monospace';
-  const nextLabel = world.roomIndex > 5 ? 'BOSS: EBEDİ GECE' : `ODA ${world.roomIndex}/5`;
+  ctx.font = 'bold 17px monospace';
+  const nextLabel = world.roomIndex > 5 ? 'BOSS: ZAMAN HIRSIZI' : `ODA ${world.roomIndex}/5`;
   ctx.fillText(
     `SIRADAKİ: ${nextLabel}  ·  ${formatClock(world.clockMinutes)}`,
-    CONFIG.WIDTH - 60,
-    56,
+    CONFIG.WIDTH - 56,
+    46,
   );
 
-  // SOL: 4 Yuva dikey sıralı (İkinci Fişek açıksa Fişek A / B sekmeleri)
+  // Kolon başlıkları
   ctx.textAlign = 'left';
-  if (world.dualActiveInRun) {
-    const labels: [string, string] = ['FİŞEK A', 'FİŞEK B'];
-    for (let s = 0 as 0 | 1; s < 2; s = (s + 1) as 0 | 1) {
-      const r = getTabRect(s);
-      const selected = world.workbenchSlot === s;
-      const hover = pointInRect(input.mouseX, input.mouseY, r);
-      const tabHex = COLOR_PARTS[world.loadouts[s].color].hex;
-      ctx.fillStyle = selected
-        ? 'rgba(34, 42, 78, 0.98)'
-        : hover
-          ? 'rgba(24, 30, 56, 0.92)'
-          : 'rgba(12, 16, 34, 0.85)';
-      ctx.strokeStyle = selected ? tabHex : 'rgba(255, 255, 255, 0.22)';
-      ctx.lineWidth = selected ? 2.5 : 1.5;
-      ctx.beginPath();
-      ctx.roundRect(r.x, r.y, r.w, r.h, 8);
-      ctx.fill();
-      ctx.stroke();
+  ctx.fillStyle = '#ffd27d';
+  ctx.font = 'bold 13px monospace';
+  ctx.fillText('1. TAKILI FİŞEĞİN (4 YUVA)', 56, 110);
+  ctx.fillText(`2. PARÇA ENVANTERİ (${world.ownedParts.length}/12 AÇIK)`, 486, 110);
 
-      ctx.textAlign = 'center';
-      ctx.fillStyle = selected ? '#ffffff' : 'rgba(200, 214, 255, 0.72)';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText(labels[s], r.x + r.w / 2, r.y + r.h / 2);
-    }
-    ctx.textAlign = 'left';
-  } else {
-    ctx.fillStyle = 'rgba(180, 198, 240, 0.75)';
-    ctx.font = 'bold 13px monospace';
-    ctx.fillText('TAKILI FİŞEK (4 YUVA)', 60, 126);
-  }
-
-  let slotY = 148;
-  for (const slot of SLOT_ORDER) {
+  // SOL: 4 Yuva (sağdaki satırlarla birebir hizalı + bağlantı çizgisi)
+  const startY = 128;
+  const rowH = 104;
+  for (let row = 0; row < SLOT_ORDER.length; row++) {
+    const slot = SLOT_ORDER[row];
     const eqId = getEquippedId(world, slot);
     const def = getPartDef(eqId);
     const lvl = world.partLevels[eqId] ?? 1;
     const accent = def.slot === 'color' ? COLOR_PARTS[def.id].hex : stats.color.hex;
+    const y = startY + row * rowH;
 
-    ctx.fillStyle = 'rgba(18, 23, 46, 0.95)';
+    ctx.fillStyle = 'rgba(18, 24, 48, 0.96)';
     ctx.strokeStyle = accent;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(60, slotY, 390, 92, 12);
+    ctx.roundRect(56, y, 386, 90, 12);
     ctx.fill();
     ctx.stroke();
 
-    // Sol ikon kutusu
-    ctx.fillStyle = 'rgba(8, 12, 28, 0.85)';
+    // Bağlantı oku (Sol yuva ↔ Sağ envanter satırı)
+    ctx.strokeStyle = 'rgba(255, 210, 125, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(444, y + 45);
+    ctx.lineTo(482, y + 45);
+    ctx.stroke();
+
+    // İkon kutusu
+    ctx.fillStyle = 'rgba(8, 12, 28, 0.9)';
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(74, slotY + 14, 64, 64, 10);
+    ctx.roundRect(70, y + 13, 64, 64, 10);
     ctx.fill();
     ctx.stroke();
-    drawPartIcon(ctx, eqId, 106, slotY + 46, 22, accent);
+    drawPartIcon(ctx, eqId, 102, y + 45, 22, accent);
 
     ctx.fillStyle = 'rgba(180, 198, 240, 0.72)';
     ctx.font = 'bold 11px monospace';
-    ctx.fillText(SLOT_LABELS[slot], 152, slotY + 22);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 19px monospace';
-    ctx.fillText(`${def.name} ${formatLevelRoman(lvl)}`, 152, slotY + 46);
+    ctx.fillText(SLOT_LABELS[slot], 146, y + 22);
 
     ctx.fillStyle = '#ffd27d';
     ctx.font = '12px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('★'.repeat(lvl), 436, slotY + 22);
+    ctx.fillText('★'.repeat(lvl), 428, y + 22);
     ctx.textAlign = 'left';
 
-    ctx.fillStyle = 'rgba(215, 226, 255, 0.76)';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 18px monospace';
+    ctx.fillText(`${def.name} ${formatLevelRoman(lvl)}`, 146, y + 46);
+
+    ctx.fillStyle = 'rgba(215, 226, 255, 0.78)';
     ctx.font = '11px monospace';
-    ctx.fillText(def.desc.slice(0, 38), 152, slotY + 72);
-
-    slotY += 108;
+    ctx.fillText(def.desc.slice(0, 38), 146, y + 71);
   }
 
-  // SAĞ: Envanter (yuva türüne göre gruplanmış)
-  ctx.fillStyle = 'rgba(180, 198, 240, 0.75)';
-  ctx.font = 'bold 13px monospace';
-  ctx.fillText(`ENVANTER (${world.ownedParts.length}/12 PARÇA)`, 500, 126);
-
-  let groupY = 136;
-  for (const slot of SLOT_ORDER) {
-    ctx.fillStyle = 'rgba(200, 214, 255, 0.6)';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText(SLOT_LABELS[slot], 500, groupY + 12);
-    groupY += 108;
-  }
-
+  // SAĞ: 3x4 Envanter ızgarası (açık olanlar tıklanabilir, kilitli olanlar soluk)
   const invButtons = getInventoryButtons(world);
   for (const btn of invButtons) {
     const def = getPartDef(btn.partId);
+    const accent = def.slot === 'color' ? COLOR_PARTS[def.id].hex : '#6ecbff';
+
+    if (!btn.owned) {
+      ctx.fillStyle = 'rgba(10, 13, 26, 0.65)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(btn.rect.x, btn.rect.y, btn.rect.w, btn.rect.h, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(170, 185, 220, 0.35)';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText('🔒 KİLİTLİ PARÇA', btn.rect.x + btn.rect.w / 2, btn.rect.y + 30);
+      ctx.font = '11px monospace';
+      ctx.fillText('Hediye kapısından kazan', btn.rect.x + btn.rect.w / 2, btn.rect.y + 52);
+      ctx.textAlign = 'left';
+      continue;
+    }
+
     const lvl = world.partLevels[btn.partId] ?? 1;
     const equipped = getEquippedId(world, def.slot) === btn.partId;
     const hover = pointInRect(input.mouseX, input.mouseY, btn.rect);
-    const accent = def.slot === 'color' ? COLOR_PARTS[def.id].hex : '#6ecbff';
 
     ctx.fillStyle = equipped
-      ? 'rgba(42, 54, 96, 0.96)'
+      ? 'rgba(40, 52, 94, 0.96)'
       : hover
-        ? 'rgba(28, 36, 68, 0.95)'
+        ? 'rgba(26, 36, 68, 0.96)'
         : 'rgba(14, 18, 36, 0.92)';
     ctx.strokeStyle = equipped
       ? '#ffd27d'
@@ -258,65 +238,27 @@ export function drawWorkbench(
         : 'rgba(255, 255, 255, 0.2)';
     ctx.lineWidth = equipped || hover ? 2.5 : 1.5;
     ctx.beginPath();
-    ctx.roundRect(btn.rect.x, btn.rect.y, btn.rect.w, btn.rect.h, 8);
+    ctx.roundRect(btn.rect.x, btn.rect.y, btn.rect.w, btn.rect.h, 10);
     ctx.fill();
     ctx.stroke();
 
-    drawPartIcon(ctx, btn.partId, btn.rect.x + 28, btn.rect.y + 33, 17, accent);
+    drawPartIcon(ctx, btn.partId, btn.rect.x + 30, btn.rect.y + 39, 18, accent);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 15px monospace';
-    ctx.fillText(
-      `${def.name} ${formatLevelRoman(lvl)}`,
-      btn.rect.x + 54,
-      btn.rect.y + 24,
-    );
+    ctx.fillText(`${def.name} ${formatLevelRoman(lvl)}`, btn.rect.x + 56, btn.rect.y + 26);
 
-    ctx.fillStyle = equipped ? '#ffd27d' : 'rgba(190, 206, 240, 0.72)';
-    ctx.font = '11px monospace';
-    ctx.fillText(
-      equipped ? '★ TAKILI' : 'Takmak için tıkla',
-      btn.rect.x + 54,
-      btn.rect.y + 47,
-    );
-  }
-
-  // ALT: Özet İstatistikler + Canlı Fişek Önizlemesi + "Gökyüzüne!" butonu
-  const barY = CONFIG.HEIGHT - 108;
-  const statsW = 580;
-  ctx.fillStyle = 'rgba(12, 16, 34, 0.95)';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(60, barY, statsW, 82, 10);
-  ctx.fill();
-  ctx.stroke();
-
-  const statItems: [string, string][] = [
-    ['HASAR', `${Math.round(stats.damage)}`],
-    ['ATIŞ / SN', stats.fireRate.toFixed(2)],
-    ['ISI / ATIŞ', `+${stats.heatPerShot}`],
-    ['YARIÇAP', `${Math.round(stats.radius)} px`],
-    ['MENZİL', `${Math.round(stats.range)} px`],
-  ];
-
-  const colW = (statsW - 20) / statItems.length;
-  for (let i = 0; i < statItems.length; i++) {
-    const cx = 70 + colW * i + colW / 2;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(180, 198, 240, 0.72)';
+    ctx.fillStyle = equipped ? '#ffd27d' : hover ? '#5ce1ff' : 'rgba(190, 206, 240, 0.72)';
     ctx.font = 'bold 11px monospace';
-    ctx.fillText(statItems[i][0], cx, barY + 26);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillText(statItems[i][1], cx, barY + 56);
+    ctx.fillText(
+      equipped ? '★ TAKILI' : 'TAKMAK İÇİN TIKLA',
+      btn.rect.x + 56,
+      btn.rect.y + 52,
+    );
   }
 
-  // Canlı Fişek Önizleme kutusu (Bölüm 13)
-  drawFireworkPreview(ctx, 656, barY, 316, 82, stats.body.id, stats.fuse.id, stats.color.hex, stats.recipeId, world.time);
-
-  // Aktif tarif parlaması (Bölüm 5.8)
+  // Aktif tarif parlaması
+  const barY = CONFIG.HEIGHT - 116;
   if (activeRecipe) {
     ctx.save();
     ctx.textAlign = 'left';
@@ -326,25 +268,71 @@ export function drawWorkbench(
     ctx.font = 'bold 14px monospace';
     ctx.fillText(
       `★ AKTİF TARİF: ${activeRecipe.name} — ${activeRecipe.bonusText}`,
-      60,
-      barY - 16,
+      56,
+      barY - 14,
     );
     ctx.restore();
   }
 
-  if (world.noticeTimer > 0) {
+  // ALT PANEL: Görsel stat çubukları + Canlı Fişek Önizleme + Gökyüzüne Butonu
+  const statsW = 584;
+  ctx.fillStyle = 'rgba(12, 16, 34, 0.96)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(56, barY, statsW, 92, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  const statBars: { label: string; valText: string; ratio: number; color: string }[] = [
+    { label: 'HASAR', valText: `${Math.round(stats.damage)}`, ratio: stats.damage / 75, color: '#ff7b6b' },
+    { label: 'ATIŞ/SN', valText: stats.fireRate.toFixed(1), ratio: stats.fireRate / 6, color: '#4ce08a' },
+    { label: 'ISI', valText: `+${stats.heatPerShot}`, ratio: stats.heatPerShot / 25, color: '#ffd27d' },
+    { label: 'YARIÇAP', valText: `${Math.round(stats.radius)}`, ratio: stats.radius / 140, color: '#5ce1ff' },
+    { label: 'MENZİL', valText: `${Math.round(stats.range)}`, ratio: stats.range / 750, color: '#c28bff' },
+  ];
+
+  const colW = (statsW - 24) / statBars.length;
+  for (let i = 0; i < statBars.length; i++) {
+    const sb = statBars[i];
+    const cx = 68 + colW * i + colW / 2;
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffe082';
+    ctx.fillStyle = 'rgba(180, 198, 240, 0.78)';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(sb.label, cx, barY + 20);
+
+    ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 18px monospace';
-    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 56);
+    ctx.fillText(sb.valText, cx, barY + 46);
+
+    // Görsel dolgu çubuğu
+    const bw = colW - 22;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.fillRect(cx - bw / 2, barY + 68, bw, 7);
+    ctx.fillStyle = sb.color;
+    ctx.fillRect(cx - bw / 2, barY + 68, bw * Math.max(0.08, Math.min(1, sb.ratio)), 7);
   }
 
-  // "Gökyüzüne!" butonu
+  // Canlı Fişek Önizleme kutusu
+  drawFireworkPreview(
+    ctx,
+    654,
+    barY,
+    330,
+    92,
+    stats.body.id,
+    stats.fuse.id,
+    stats.color.hex,
+    stats.recipeId,
+    world.time,
+  );
+
+  // "GÖKYÜZÜNE!" butonu
   const launch = getLaunchButtonRect();
   const launchHover = pointInRect(input.mouseX, input.mouseY, launch);
   ctx.fillStyle = launchHover ? '#ffe08a' : '#ffae52';
   ctx.strokeStyle = '#fff3d6';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.roundRect(launch.x, launch.y, launch.w, launch.h, 12);
   ctx.fill();
@@ -354,6 +342,13 @@ export function drawWorkbench(
   ctx.fillStyle = '#120d05';
   ctx.font = 'bold 20px monospace';
   ctx.fillText('GÖKYÜZÜNE! →', launch.x + launch.w / 2, launch.y + launch.h / 2);
+
+  if (world.noticeTimer > 0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe082';
+    ctx.font = 'bold 18px monospace';
+    ctx.fillText(world.noticeText, CONFIG.WIDTH / 2, 46);
+  }
 
   ctx.restore();
 }
@@ -373,27 +368,26 @@ function drawFireworkPreview(
   ctx.save();
   ctx.fillStyle = 'rgba(7, 10, 24, 0.96)';
   ctx.strokeStyle = hex;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 10);
+  ctx.roundRect(x, y, w, h, 12);
   ctx.fill();
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 9);
+  ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 11);
   ctx.clip();
 
-  ctx.fillStyle = 'rgba(180, 198, 240, 0.55)';
+  ctx.fillStyle = 'rgba(180, 198, 240, 0.65)';
   ctx.font = 'bold 10px monospace';
   ctx.textAlign = 'left';
-  ctx.fillText('CANLI ÖNİZLEME', x + 10, y + 14);
+  ctx.fillText('CANLI FİŞEK ÖNİZLEMESİ', x + 12, y + 15);
 
-  const cycle = (time * 0.55) % 1; // ~1.8 sn döngü
-  const startX = x + 36;
+  const cycle = (time * 0.55) % 1;
+  const startX = x + 38;
   const targetX = x + w - 76;
-  const baseY = y + h * 0.62;
+  const baseY = y + h * 0.64;
 
-  // Küçük atıcı noktası
   ctx.fillStyle = '#ffae52';
   ctx.beginPath();
   ctx.arc(startX - 10, baseY, 5, 0, Math.PI * 2);
@@ -422,8 +416,7 @@ function drawFireworkPreview(
   if (cycle < 0.48) {
     const t = cycle / 0.48;
     const px = startX + (targetX - startX) * (bodyId === 'topac' ? Math.min(1, t * 1.6) : t);
-    const py =
-      bodyId === 'mortar' ? baseY - Math.sin(t * Math.PI) * 32 : baseY;
+    const py = bodyId === 'mortar' ? baseY - Math.sin(t * Math.PI) * 34 : baseY;
 
     if (bodyId === 'mortar') {
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -451,7 +444,7 @@ function drawFireworkPreview(
     }
   } else {
     const p = (cycle - 0.48) / 0.52;
-    const maxR = bodyId === 'mortar' ? 30 : 22;
+    const maxR = bodyId === 'mortar' ? 32 : 24;
     if (p < 0.55) {
       drawBurst(targetX, baseY, p / 0.55, maxR);
     }

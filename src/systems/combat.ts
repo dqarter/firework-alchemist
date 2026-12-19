@@ -138,7 +138,7 @@ export function triggerExplosion(world: WorldState, opts: ExplosionOptions): voi
     clamp(radius / 60, 0.75, 1.55),
   );
   addShake(world.camera, clamp(radius / 18, 2.5, 6), 0.12);
-  playExplosion(radius);
+  playExplosion(radius, colorPart.id);
   meltSnowAt(x, y, radius, true, colorPart.id);
 
   extinguishEnemyProjectiles(world, x, y, radius);
