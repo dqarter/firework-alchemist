@@ -60,22 +60,43 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
 
   ctx.save();
 
-  // Can çubuğu
-  ctx.fillStyle = 'rgba(8, 10, 24, 0.78)';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  // Sol üst cam panel (Can + Isı + Dash)
+  ctx.fillStyle = 'rgba(8, 11, 28, 0.72)';
+  ctx.strokeStyle = 'rgba(255, 210, 125, 0.25)';
   ctx.lineWidth = 1.5;
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeRect(x, y, w, h);
+  ctx.beginPath();
+  ctx.roundRect(14, 12, 248, p.wetTimer > 0 ? 94 : 74, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Can çubuğu
+  ctx.fillStyle = 'rgba(4, 6, 16, 0.85)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 5);
+  ctx.fill();
+  ctx.stroke();
 
   const hpRatio = clamp(p.hp / p.maxHp, 0, 1);
-  ctx.fillStyle = hpRatio > 0.35 ? '#4ce08a' : '#ff4d5a';
-  ctx.fillRect(x + 2, y + 2, (w - 4) * hpRatio, h - 4);
+  const hpGrad = ctx.createLinearGradient(x, y, x + w, y);
+  if (hpRatio > 0.35) {
+    hpGrad.addColorStop(0, '#2ecc71');
+    hpGrad.addColorStop(1, '#6ef7a7');
+  } else {
+    hpGrad.addColorStop(0, '#e53948');
+    hpGrad.addColorStop(1, '#ff7b89');
+  }
+  ctx.fillStyle = hpGrad;
+  ctx.beginPath();
+  ctx.roundRect(x + 2, y + 2, Math.max(0, (w - 4) * hpRatio), h - 4, 3);
+  ctx.fill();
 
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 12px monospace';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillText(`CAN ${Math.ceil(p.hp)} / ${p.maxHp}`, x + 8, y + h / 2 + 0.5);
+  ctx.fillText(`♥ CAN ${Math.ceil(p.hp)} / ${p.maxHp}`, x + 8, y + h / 2 + 0.5);
 
   // Isı çubuğu (%80 üstü titrer)
   const heatRatio = clamp(p.heat / p.heatMax, 0, 1);
@@ -196,12 +217,20 @@ export function drawHUD(ctx: CanvasRenderingContext2D, world: WorldState): void 
     );
   }
 
-  // Üst orta: Oyun saati (Boss Faz 3'te 23:59 yanıp söner)
+  // Üst orta: Yılbaşı saat kapsülü (Boss Faz 3'te 23:59 yanıp söner)
   ctx.textAlign = 'center';
   const isPhase3 = Boolean(world.boss && world.boss.active && world.boss.phase === 3);
   const clockBlink = isPhase3 && Math.floor(world.time * 4) % 2 === 0;
-  ctx.fillStyle = isPhase3 ? (clockBlink ? '#ff4d5a' : '#ffd27d') : '#ffffff';
-  ctx.font = 'bold 22px monospace';
+  ctx.fillStyle = 'rgba(8, 11, 28, 0.78)';
+  ctx.strokeStyle = isPhase3 ? '#ff4d5a' : 'rgba(255, 210, 125, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(CONFIG.WIDTH / 2 - 58, 10, 116, 30, 15);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = isPhase3 ? (clockBlink ? '#ff4d5a' : '#ffd27d') : '#ffe8a3';
+  ctx.font = 'bold 20px monospace';
   ctx.fillText(formatClock(world.clockMinutes), CONFIG.WIDTH / 2, 26);
 
   // Boss can çubuğu ve faz yazısı

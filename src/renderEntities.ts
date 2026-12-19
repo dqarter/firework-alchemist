@@ -165,27 +165,58 @@ export function drawPlayer(
   ctx.fill();
   ctx.stroke();
 
-  // Altın şeritli Yılbaşı Fişek Topu (fareye dönük)
+  // Gövdeye göre değişen Yılbaşı Fişek Silahı (fareye dönük)
+  const bodyId = world.loadout.body;
   ctx.save();
   ctx.rotate(p.angle);
-  ctx.fillStyle = p.overheatLockTimer > 0 ? '#444655' : activeHex;
-  ctx.strokeStyle = '#ffd27d';
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.roundRect(6, -5, 18, 10, 3);
-  ctx.fill();
-  ctx.stroke();
+  const gunFill = p.overheatLockTimer > 0 ? '#444655' : activeHex;
 
-  // Altın halka şeridi
-  ctx.fillStyle = '#ffd27d';
-  ctx.fillRect(12, -5, 3, 10);
+  if (bodyId === 'mortar') {
+    // Geniş ağızlı altın şeritli havan topu
+    ctx.fillStyle = '#2a3252';
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(5, -7.5, 19, 15, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = gunFill;
+    ctx.fillRect(10, -7, 5, 14);
+    ctx.fillStyle = '#ffd27d';
+    ctx.fillRect(20, -8.5, 4, 17);
+  } else if (bodyId === 'topac') {
+    // Çarklı fırlatıcı
+    ctx.fillStyle = gunFill;
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(6, -5.5, 15, 11, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#fff5d6';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(22, 0, 5.5, world.time * 10, world.time * 10 + Math.PI * 1.4);
+    ctx.stroke();
+  } else {
+    // Roketatar (uzun, sivri ağızlı, altın şeritli)
+    ctx.fillStyle = gunFill;
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(6, -5, 20, 10, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffd27d';
+    ctx.fillRect(13, -5, 3, 10);
+  }
 
   // Tüp ucunda yanan fitil kıvılcımı
   if (p.overheatLockTimer <= 0) {
-    const sp = 2.5 + Math.sin(world.time * 28) * 1.2;
+    const sp = 2.6 + Math.sin(world.time * 28) * 1.2;
     ctx.fillStyle = '#fff5c0';
     ctx.beginPath();
-    ctx.arc(25, 0, sp, 0, Math.PI * 2);
+    ctx.arc(bodyId === 'roket' ? 27 : 26, 0, sp, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

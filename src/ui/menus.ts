@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import { formatLevelRoman } from '../data/parts';
 import { RECIPES } from '../data/recipes';
+import { drawDecoratedPine } from '../renderEntities';
 import { computeFireworkStats } from '../systems/firework';
 import { formatClock } from '../systems/spawner';
 import type { InputState, WorldState } from '../types';
@@ -163,16 +164,34 @@ export function drawMainMenu(
   ctx.fillStyle = 'rgba(5, 7, 18, 0.52)';
   ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 
+  // Ana menüde iki yanda büyük ışıl ışıl Yılbaşı Çam Ağaçları
+  drawDecoratedPine(ctx, 185, CONFIG.HEIGHT - 36, 2.0, world.time, 3);
+  drawDecoratedPine(ctx, CONFIG.WIDTH - 185, CONFIG.HEIGHT - 36, 2.0, world.time, 7);
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  ctx.fillStyle = '#ffd27d';
-  ctx.font = 'bold 16px monospace';
-  ctx.fillText('YENİ YIL GECESİ · 23:00', CONFIG.WIDTH / 2, 136);
+  // Altın yılbaşı rozet bandı
+  ctx.fillStyle = 'rgba(255, 210, 125, 0.14)';
+  ctx.strokeStyle = 'rgba(255, 210, 125, 0.65)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(CONFIG.WIDTH / 2 - 148, 114, 296, 32, 16);
+  ctx.fill();
+  ctx.stroke();
 
+  ctx.fillStyle = '#ffe082';
+  ctx.font = 'bold 14px monospace';
+  ctx.fillText('★ YENİ YIL GECESİ · 23:00 ★', CONFIG.WIDTH / 2, 130);
+
+  // Parlayan başlık
+  ctx.save();
+  ctx.shadowColor = '#ffae52';
+  ctx.shadowBlur = 26;
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 64px monospace';
+  ctx.font = 'bold 68px monospace';
   ctx.fillText('HAVAİ FİŞEKÇİ', CONFIG.WIDTH / 2, 198);
+  ctx.restore();
 
   // Hikâye paragrafı (Bölüm 1)
   ctx.fillStyle = 'rgba(218, 228, 255, 0.84)';

@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import { COLOR_PARTS, formatLevelRoman, getPartDef } from '../data/parts';
+import { formatLevelRoman, getPartDef } from '../data/parts';
 import { computeFireworkStats } from '../systems/firework';
 import type {
   AnyPartId,
@@ -14,6 +14,7 @@ import type {
   WorldState,
 } from '../types';
 import { drawElementSymbol } from './hud';
+import { drawPartIcon } from './partIcons';
 
 interface Rect {
   x: number;
@@ -272,30 +273,32 @@ function drawCardIcon(
   cy: number,
 ): void {
   ctx.save();
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 44);
+  glow.addColorStop(0, card.accent);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 44, 0, Math.PI * 2);
   ctx.fill();
+  ctx.globalAlpha = 1;
 
-  if (card.partId && card.slot === 'color') {
-    const col = COLOR_PARTS[card.partId as ColorPartId];
-    drawElementSymbol(ctx, col.symbol, cx, cy, 18, col.hex);
+  ctx.fillStyle = 'rgba(12, 16, 36, 0.9)';
+  ctx.strokeStyle = card.accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 36, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (card.partId) {
+    drawPartIcon(ctx, card.partId, cx, cy, 26, card.accent);
   } else if (card.kind === 'heal') {
     ctx.fillStyle = '#4ce08a';
     ctx.fillRect(cx - 5, cy - 16, 10, 32);
     ctx.fillRect(cx - 16, cy - 5, 32, 10);
   } else if (card.kind === 'cooler') {
-    drawElementSymbol(ctx, 'snow', cx, cy, 17, '#5ce1ff');
-  } else {
-    ctx.strokeStyle = card.accent;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 15, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = card.accent;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
-    ctx.fill();
+    drawElementSymbol(ctx, 'snow', cx, cy, 18, '#5ce1ff');
   }
   ctx.restore();
 }

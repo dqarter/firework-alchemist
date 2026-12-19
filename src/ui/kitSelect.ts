@@ -1,8 +1,9 @@
 import { CONFIG } from '../config';
 import { KITS } from '../data/kits';
 import { BODY_PARTS, COLOR_PARTS, FUSE_PARTS, POWDER_PARTS, SLOT_LABELS } from '../data/parts';
-import type { InputState, KitId, WorldState } from '../types';
+import type { AnyPartId, InputState, KitId, WorldState } from '../types';
 import { drawElementSymbol } from './hud';
+import { drawPartIcon } from './partIcons';
 
 interface Rect {
   x: number;
@@ -145,30 +146,32 @@ export function drawKitSelect(
     ctx.font = 'bold 26px monospace';
     ctx.fillText(kit.name, rx + 58, ry + 48);
 
-    // 4 Parça listesi
-    const rows: [string, string][] = [
-      [SLOT_LABELS.body, BODY_PARTS[kit.loadout.body].name],
-      [SLOT_LABELS.powder, POWDER_PARTS[kit.loadout.powder].name],
-      [SLOT_LABELS.fuse, FUSE_PARTS[kit.loadout.fuse].name],
-      [SLOT_LABELS.color, colorDef.name],
+    // 4 Parça listesi (her satırda el yapımı parça ikonu!)
+    const rows: [string, string, AnyPartId][] = [
+      [SLOT_LABELS.body, BODY_PARTS[kit.loadout.body].name, kit.loadout.body],
+      [SLOT_LABELS.powder, POWDER_PARTS[kit.loadout.powder].name, kit.loadout.powder],
+      [SLOT_LABELS.fuse, FUSE_PARTS[kit.loadout.fuse].name, kit.loadout.fuse],
+      [SLOT_LABELS.color, colorDef.name, kit.loadout.color],
     ];
 
     let rowY = ry + 106;
-    for (const [label, val] of rows) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    for (const [label, val, partId] of rows) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.055)';
       ctx.beginPath();
-      ctx.roundRect(rx + 20, rowY - 18, base.w - 40, 36, 6);
+      ctx.roundRect(rx + 20, rowY - 18, base.w - 40, 36, 7);
       ctx.fill();
 
+      drawPartIcon(ctx, partId, rx + 40, rowY, 15, colorDef.hex);
+
       ctx.fillStyle = 'rgba(180, 198, 240, 0.72)';
-      ctx.font = 'bold 12px monospace';
+      ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(label, rx + 32, rowY);
+      ctx.fillText(label, rx + 62, rowY);
 
       ctx.fillStyle = label === SLOT_LABELS.color ? colorDef.hex : '#ffffff';
       ctx.font = 'bold 15px monospace';
       ctx.textAlign = 'right';
-      ctx.fillText(`${val} I`, rx + base.w - 32, rowY);
+      ctx.fillText(`${val} I`, rx + base.w - 30, rowY);
       rowY += 44;
     }
 

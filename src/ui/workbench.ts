@@ -14,7 +14,7 @@ import { findActiveRecipe } from '../data/recipes';
 import { computeFireworkStats } from '../systems/firework';
 import { formatClock } from '../systems/spawner';
 import type { AnyPartId, InputState, SlotType, WorldState } from '../types';
-import { drawElementSymbol } from './hud';
+import { drawPartIcon } from './partIcons';
 
 interface Rect {
   x: number;
@@ -190,25 +190,37 @@ export function drawWorkbench(
     ctx.strokeStyle = accent;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(60, slotY, 390, 92, 10);
+    ctx.roundRect(60, slotY, 390, 92, 12);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(180, 198, 240, 0.7)';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText(SLOT_LABELS[slot], 78, slotY + 22);
+    // Sol ikon kutusu
+    ctx.fillStyle = 'rgba(8, 12, 28, 0.85)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(74, slotY + 14, 64, 64, 10);
+    ctx.fill();
+    ctx.stroke();
+    drawPartIcon(ctx, eqId, 106, slotY + 46, 22, accent);
 
-    if (def.slot === 'color') {
-      drawElementSymbol(ctx, def.symbol, 424, slotY + 34, 12, def.hex);
-    }
+    ctx.fillStyle = 'rgba(180, 198, 240, 0.72)';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(SLOT_LABELS[slot], 152, slotY + 22);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 20px monospace';
-    ctx.fillText(`${def.name} ${formatLevelRoman(lvl)}`, 78, slotY + 48);
+    ctx.font = 'bold 19px monospace';
+    ctx.fillText(`${def.name} ${formatLevelRoman(lvl)}`, 152, slotY + 46);
 
-    ctx.fillStyle = 'rgba(215, 226, 255, 0.78)';
+    ctx.fillStyle = '#ffd27d';
     ctx.font = '12px monospace';
-    ctx.fillText(def.desc, 78, slotY + 74);
+    ctx.textAlign = 'right';
+    ctx.fillText('★'.repeat(lvl), 436, slotY + 22);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = 'rgba(215, 226, 255, 0.76)';
+    ctx.font = '11px monospace';
+    ctx.fillText(def.desc.slice(0, 38), 152, slotY + 72);
 
     slotY += 108;
   }
@@ -250,24 +262,22 @@ export function drawWorkbench(
     ctx.fill();
     ctx.stroke();
 
-    if (def.slot === 'color') {
-      drawElementSymbol(ctx, def.symbol, btn.rect.x + 22, btn.rect.y + 24, 8, def.hex);
-    }
+    drawPartIcon(ctx, btn.partId, btn.rect.x + 28, btn.rect.y + 33, 17, accent);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 16px monospace';
+    ctx.font = 'bold 15px monospace';
     ctx.fillText(
       `${def.name} ${formatLevelRoman(lvl)}`,
-      btn.rect.x + (def.slot === 'color' ? 38 : 14),
+      btn.rect.x + 54,
       btn.rect.y + 24,
     );
 
     ctx.fillStyle = equipped ? '#ffd27d' : 'rgba(190, 206, 240, 0.72)';
     ctx.font = '11px monospace';
     ctx.fillText(
-      equipped ? 'TAKILI' : 'Takmak için tıkla',
-      btn.rect.x + 14,
-      btn.rect.y + 48,
+      equipped ? '★ TAKILI' : 'Takmak için tıkla',
+      btn.rect.x + 54,
+      btn.rect.y + 47,
     );
   }
 

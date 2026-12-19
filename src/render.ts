@@ -470,37 +470,94 @@ export function renderArena(ctx: CanvasRenderingContext2D, world: WorldState): v
     const b = world.projectiles[i];
     const hex = b.stats.color.hex;
     if (b.kind === 'roket') {
+      // Hareket yönüne dönük gerçek yılbaşı roketi + kuyruk alevi
+      const ang = Math.atan2(b.vy, b.vx);
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(ang);
+
+      // Kuyruk alevi
+      ctx.fillStyle = '#ffe082';
+      ctx.beginPath();
+      ctx.moveTo(-8, -3.5);
+      ctx.lineTo(-17 - Math.random() * 5, 0);
+      ctx.lineTo(-8, 3.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Kanatçıklar
+      ctx.fillStyle = '#ffd27d';
+      ctx.beginPath();
+      ctx.moveTo(-7, -4);
+      ctx.lineTo(-10, -8);
+      ctx.lineTo(-2, -4);
+      ctx.moveTo(-7, 4);
+      ctx.lineTo(-10, 8);
+      ctx.lineTo(-2, 4);
+      ctx.fill();
+
+      // Roket gövdesi
       ctx.fillStyle = hex;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius + 3, 0, Math.PI * 2);
+      ctx.roundRect(-8, -4.2, 14, 8.4, 2);
       ctx.fill();
-      ctx.fillStyle = '#fff5e0';
+
+      // Sivri beyaz-altın burun
+      ctx.fillStyle = '#fff7e0';
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius * 0.75, 0, Math.PI * 2);
+      ctx.moveTo(6, -4.2);
+      ctx.lineTo(13, 0);
+      ctx.lineTo(6, 4.2);
+      ctx.closePath();
       ctx.fill();
+      ctx.restore();
     } else if (b.kind === 'mortar') {
+      // Yıldızlı parlayan yılbaşı havan güllesi
       const drawY = b.y - b.z;
-      const scale = 1 + (b.z / CONFIG.MORTAR_ARC_HEIGHT) * 0.55;
+      const scale = 1 + (b.z / CONFIG.MORTAR_ARC_HEIGHT) * 0.6;
+      const r = (b.radius + 4) * scale;
+      ctx.save();
+      ctx.translate(b.x, drawY);
+      ctx.rotate(world.time * 6);
       ctx.fillStyle = hex;
       ctx.beginPath();
-      ctx.arc(b.x, drawY, (b.radius + 3) * scale, 0, Math.PI * 2);
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.strokeStyle = '#ffd27d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+      ctx.stroke();
+
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(b.x, drawY, b.radius * 0.7 * scale, 0, Math.PI * 2);
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        const sr = k % 2 === 0 ? r * 0.65 : r * 0.25;
+        if (k === 0) ctx.moveTo(Math.cos(a) * sr, Math.sin(a) * sr);
+        else ctx.lineTo(Math.cos(a) * sr, Math.sin(a) * sr);
+      }
+      ctx.closePath();
       ctx.fill();
+      ctx.restore();
     } else if (b.kind === 'topac') {
+      // 3 kanatlı kıvılcım toplu yılbaşı çarkıfelek topacı
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.spinAngle);
       ctx.strokeStyle = hex;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.2;
       for (let k = 0; k < 3; k++) {
         const a = (k * Math.PI * 2) / 3;
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(a) * 12, Math.sin(a) * 12);
+        ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14);
         ctx.stroke();
+        ctx.fillStyle = '#ffe082';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * 14, Math.sin(a) * 14, 3, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.fillStyle = hex;
       ctx.beginPath();
